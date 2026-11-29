@@ -627,7 +627,7 @@ const SFX = (() => {
     // reproduce un audio con eco (para la voz grabada)
     echo(buf){ ac(); const t = c.currentTime;
       const src = c.createBufferSource(); src.buffer = buf;
-      const dry = c.createGain(); dry.gain.value = 1; src.connect(dry); dry.connect(master);
+      const dry = c.createGain(); dry.gain.value = 1.6; src.connect(dry); dry.connect(master);
       const d = c.createDelay(1); d.delayTime.value = .32; const fb = c.createGain(); fb.gain.value = .42;
       const wet = c.createGain(); wet.gain.value = .55; const lp = filt('lowpass', 2800, .7, wet);
       src.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); wet.connect(master);
@@ -642,11 +642,14 @@ $('#sampler').addEventListener('pointerdown', e => {
 });
 /* ---------- Botón DJ Paul ---------- */
 let djBuf = null;
+let djDefault = null;
 async function loadDrop(){
-  try{ const blob = await idb.get('djdrop'); if (!blob) return;
+  try{ const blob = await idb.get('djdrop'); if (blob){
     djBuf = await SFX.ctx().decodeAudioData(await blob.arrayBuffer());
-    $('#djRec').textContent = '🎙 Regrabar';
-  }catch{ djBuf = null; }
+    $('#djRec').textContent = '🎙 Regrabar'; return; } }catch{ djBuf = null; }
+  // voz incluida en la app
+  if (!djDefault){ try{ const r = await fetch('djpaul.mp3'); djDefault = await SFX.ctx().decodeAudioData(await r.arrayBuffer()); }catch{} }
+  djBuf = djDefault;
 }
 function sayDJ(){
   if (!('speechSynthesis' in window)) return;
@@ -663,6 +666,7 @@ function sayDJ(){
 $('#djBtn').addEventListener('pointerdown', async e => {
   e.preventDefault(); const b = e.currentTarget;
   b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 150);
+  SFX.ctx();
   if (!djBuf) await loadDrop();
   SFX.play('boom');
   djBuf ? SFX.echo(djBuf) : sayDJ();
@@ -691,6 +695,7 @@ $('#djRec').onclick = async () => {
   rec.timer = setTimeout(() => rec && rec.stop(), 5000);
 };
 if ('speechSynthesis' in window) speechSynthesis.getVoices();
+document.addEventListener('pointerdown', function pre(){ document.removeEventListener('pointerdown', pre); loadDrop(); }, { once: true });
 
 $('#sfxVol').oninput = e => { $('#sfxOut').textContent = e.target.value; SFX.vol(e.target.value / 100); };
 
