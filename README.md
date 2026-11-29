@@ -11,3 +11,5 @@ Mesa de mezcla con dos decks para videos de YouTube y archivos de audio propios.
 - Offline: tus propios archivos de audio guardados en el dispositivo
 
 La biblioteca se guarda solo en el navegador de cada dispositivo.
+
+Ideas para próximas versiones: [IDEAS.md](IDEAS.md)
