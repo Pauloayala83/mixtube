@@ -90,6 +90,27 @@ label.file input{display:none}
 #clipBar img{width:64px;height:36px;border-radius:6px;object-fit:cover;background:#000}
 #clipBar .t{flex:1;min-width:0;font-size:14px}
 #clipBar button.go{background:var(--a);color:#000;border:0;font-weight:700}
+/* ---------- Modo TV ---------- */
+#tvUI{display:none}
+body.tv{overflow:hidden;background:#000}
+body.tv header,body.tv .panels,body.tv .mixer,body.tv .deck>*:not(.screen){visibility:hidden}
+body.tv .deck .screen{position:fixed;inset:0;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;z-index:100;visibility:visible;background:#000}
+body.tv .deck[data-d=A] .screen{z-index:100}
+body.tv .deck[data-d=B] .screen{z-index:101;opacity:var(--xfb,0);transition:opacity .15s linear}
+body.tv .deck[data-d=B] .screen:not(.vis){pointer-events:none}
+body.tv .empty{font-size:0;background:#000}
+body.tv .empty::after{content:'MixTube';font-size:8vh;font-weight:800;color:#222}
+body.tv #tvUI{display:block}
+#tvBrand{position:fixed;left:3vw;top:3vh;z-index:110;font-weight:900;font-size:5vh;letter-spacing:2px;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px #000);pointer-events:none}
+#tvTitle{position:fixed;left:3vw;bottom:4vh;z-index:110;max-width:70vw;font-size:3.2vh;font-weight:700;text-shadow:0 2px 8px #000;pointer-events:none;transition:opacity .4s}
+#tvTap{position:fixed;inset:0;z-index:105}
+#tvBar{position:fixed;left:50%;bottom:3vh;transform:translateX(-50%);z-index:120;width:min(720px,94vw);background:#000c;border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:auto auto 1fr auto auto auto auto;gap:8px;align-items:center;transition:opacity .4s}
+#tvBar.hide{opacity:0;pointer-events:none}
+#tvBar input{height:30px}
+#tvBar .A{color:var(--a);font-weight:800} #tvBar .B{color:var(--b);font-weight:800}
+#tvBar .dj{background:linear-gradient(90deg,var(--a),var(--b));color:#000;border:0;font-weight:800}
+@media (max-width:640px){ #tvBar{grid-template-columns:auto 1fr auto auto;} #tvBar .opt{display:none} }
+#toast{z-index:200}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;max-width:90vw}
 #toast.show{opacity:1}
 
@@ -174,6 +195,7 @@ label.file input{display:none}
       </div>
     </div>
     <button id="automix">🔀 Automix: apagado</button>
+    <button id="tvBtn" title="Video a pantalla completa para proyectar en el TV">📺 Modo TV</button>
     <button id="wakeBtn" title="Evita que la pantalla se apague mientras mezclas">🔆 Pantalla encendida: no</button>
     <div class="extra" style="flex-direction:column;gap:8px">
       <h3>Sonidos</h3>
@@ -230,6 +252,20 @@ label.file input{display:none}
   </div>
 </section>
 <div id="clipBar"><img alt=""><div class="t"><b>¿Guardar el video copiado?</b><div class="hint" id="clipT"></div></div><button class="go" id="clipYes">Guardar</button><button id="clipNo">✕</button></div>
+<div id="tvUI">
+  <div id="tvTap"></div>
+  <div id="tvBrand">DJ PAUL</div>
+  <div id="tvTitle"></div>
+  <div id="tvBar">
+    <button class="opt" id="tvToA">⟵ A</button>
+    <span class="A">A</span>
+    <input type="range" id="tvXf" min="0" max="1000" value="500" aria-label="Crossfader">
+    <span class="B">B</span>
+    <button class="opt" id="tvToB">B ⟶</button>
+    <button class="dj opt" id="tvDj">🎤 DJ Paul</button>
+    <button id="tvExit" title="Salir del modo TV">✕</button>
+  </div>
+</div>
 <div id="toast"></div>
 
 <template id="deckTpl">
@@ -529,6 +565,9 @@ function setXF(x, fromUser){
   const [ga, gb] = curve(xf);
   A.setGain(ga); B.setGain(gb);
   $('#xf').value = Math.round(xf * 1000);
+  document.body.style.setProperty('--xfb', xf.toFixed(3));
+  const tx = $('#tvXf'); if (tx) tx.value = Math.round(xf * 1000);
+  const sb = document.querySelector('.deck[data-d=B] .screen'); if (sb) sb.classList.toggle('vis', xf > .5);
   $('#xfVal').textContent = xf < .02 ? 'solo A' : xf > .98 ? 'solo B' : Math.abs(xf - .5) < .02 ? 'centro' : Math.round(xf * 100) + '% B';
 }
 function fadeTo(target, secs, done){
@@ -988,9 +1027,36 @@ for (const d of [A, B]) d.audio.addEventListener('timeupdate', () => {
   if (dur > 0 && dur - d.time() <= S.set.fade / d.rate + 1) transition();
 });
 
+/* ---------- Modo TV ---------- */
+let tvHide;
+function tvShowBar(){ $('#tvBar').classList.remove('hide'); $('#tvTitle').style.opacity = 1; clearTimeout(tvHide);
+  tvHide = setTimeout(() => { $('#tvBar').classList.add('hide'); }, 4000); }
+async function tvEnter(){
+  document.body.classList.add('tv'); setXF(xf); tvShowBar();
+  try{ await document.documentElement.requestFullscreen(); }catch{}
+  try{ await screen.orientation.lock('landscape'); }catch{}
+  if (!wakeOn && 'wakeLock' in navigator){ wakeOn = true; renderWake(); lockScreen(); }
+}
+function tvExit(){
+  document.body.classList.remove('tv');
+  try{ screen.orientation.unlock(); }catch{}
+  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+}
+$('#tvBtn').onclick = tvEnter;
+$('#tvExit').onclick = tvExit;
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('tv')) tvExit(); });
+$('#tvTap').onclick = tvShowBar;
+$('#tvBar').addEventListener('pointerdown', tvShowBar);
+$('#tvXf').addEventListener('input', e => setXF(e.target.value / 1000, true));
+$('#tvToA').onclick = () => $('#toA').click();
+$('#tvToB').onclick = () => $('#toB').click();
+$('#tvDj').addEventListener('pointerdown', e => { e.preventDefault(); $('#djBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+setInterval(() => { if (!document.body.classList.contains('tv')) return; const t = liveDeck().track; $('#tvTitle').textContent = t ? t.title : ''; }, 500);
+
 /* ---------- Atajos de teclado (computador) ---------- */
 document.addEventListener('keydown', e => {
   if (e.target.matches('input[type=text],input[type=search],select')) return;
+  if (e.key === 'Escape' && document.body.classList.contains('tv')) tvExit();
   if (e.key === 'a') A.toggle();
   if (e.key === 'l') B.toggle();
   if (e.key === 'ArrowLeft') setXF(xf - .05, true);
