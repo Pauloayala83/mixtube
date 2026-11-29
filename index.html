@@ -174,6 +174,7 @@ label.file input{display:none}
       </div>
     </div>
     <button id="automix">🔀 Automix: apagado</button>
+    <button id="wakeBtn" title="Evita que la pantalla se apague mientras mezclas">🔆 Pantalla encendida: no</button>
     <div class="extra" style="flex-direction:column;gap:8px">
       <h3>Sonidos</h3>
       <div class="sampler" id="sampler">
@@ -933,6 +934,59 @@ $('#saveQ').onclick = () => {
   if (!name) return;
   S.lists.push({ id: uid(), name: name.trim(), ids: [...S.queue] }); persist(); renderLib(); toast('Lista guardada');
 };
+
+/* ---------- Segundo plano ---------- */
+// Pantalla siempre encendida (Wake Lock)
+let wakeOn = false, wakeLock = null;
+async function lockScreen(){
+  try{ if (wakeOn && 'wakeLock' in navigator && document.visibilityState === 'visible'){ wakeLock = await navigator.wakeLock.request('screen'); } }catch{}
+}
+function renderWake(){ const b = $('#wakeBtn'); b.classList.toggle('on', wakeOn); b.textContent = '🔆 Pantalla encendida: ' + (wakeOn ? 'sí' : 'no'); }
+$('#wakeBtn').onclick = async () => {
+  if (!('wakeLock' in navigator)) return toast('Este navegador no permite mantener la pantalla encendida');
+  wakeOn = !wakeOn; renderWake();
+  if (wakeOn){ await lockScreen(); toast('La pantalla no se apagará mientras MixTube esté abierta'); }
+  else if (wakeLock){ wakeLock.release().catch(()=>{}); wakeLock = null; }
+};
+
+// Al volver a la app: retomar lo que el sistema pausó
+const wanted = { A: false, B: false };
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden'){ wanted.A = A.playing(); wanted.B = B.playing(); return; }
+  lockScreen();
+  let resumed = false;
+  for (const d of [A, B]) if (wanted[d.name] && !d.playing() && !d.braking){ d.play(); resumed = true; }
+  if (resumed) toast('▶ Mezcla retomada');
+});
+
+// Controles en la pantalla de bloqueo y notificación (Media Session)
+if ('mediaSession' in navigator){
+  const ms = navigator.mediaSession;
+  const live = () => liveDeck();
+  const set = (a, f) => { try{ ms.setActionHandler(a, f); }catch{} };
+  set('play', () => live().play());
+  set('pause', () => { A.pause(); B.pause(); });
+  set('nexttrack', () => { if (S.queue.length) transition(); else toast('La cola está vacía'); });
+  set('seekbackward', () => live().seek(live().time() - 10));
+  set('seekforward', () => live().seek(live().time() + 10));
+  let lastKey = '';
+  setInterval(() => {
+    const d = live(), t = d.track;
+    ms.playbackState = (A.playing() || B.playing()) ? 'playing' : 'paused';
+    const key = t ? t.id + (t.title || '') : '';
+    if (key === lastKey) return; lastKey = key;
+    ms.metadata = t ? new MediaMetadata({
+      title: t.title, artist: 'MixTube · Deck ' + d.name, album: 'DJ Paul',
+      artwork: t.type === 'yt' ? [{ src: thumb(t.videoId), sizes: '320x180', type: 'image/jpeg' }] : [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
+    }) : null;
+  }, 1000);
+}
+// Automix también con la pantalla apagada (archivos offline): revisa en cada avance del audio
+for (const d of [A, B]) d.audio.addEventListener('timeupdate', () => {
+  if (!automix || transitioning || d !== liveDeck()) return;
+  const dur = d.duration();
+  if (dur > 0 && dur - d.time() <= S.set.fade / d.rate + 1) transition();
+});
 
 /* ---------- Atajos de teclado (computador) ---------- */
 document.addEventListener('keydown', e => {
