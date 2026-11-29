@@ -100,7 +100,12 @@ label.file input{display:none}
 .stut.on,.brake.on{background:#ef4444;color:#fff;border-color:transparent}
 .sampler{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .sampler button{padding:10px 2px;font-size:13px;line-height:1.2}
-.sampler button.hit{background:var(--text);color:#000}
+.dj{display:grid;grid-template-columns:2fr 1fr;gap:6px}
+.dj #djBtn{font-size:17px;font-weight:800;letter-spacing:.5px;padding:12px 4px;background:linear-gradient(90deg,var(--a),var(--b));color:#000;border:0}
+.dj #djRec{font-size:12px;padding:6px 4px}
+.dj #djRec.rec{background:#ef4444;color:#fff;border-color:transparent;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.sampler button.hit,.dj button.hit{background:var(--text);color:#000}
 /* Tablet */
 @media (max-width:1000px){
   .table{grid-template-columns:1fr 1fr}
@@ -168,6 +173,10 @@ label.file input{display:none}
       <div class="sampler" id="sampler">
         <button data-s="horn">📯<br>Bocina</button><button data-s="siren">🚨<br>Sirena</button><button data-s="laser">⚡<br>Láser</button>
         <button data-s="boom">💥<br>Boom</button><button data-s="scratch">💿<br>Scratch</button><button data-s="riser">🌪<br>Subida</button>
+      </div>
+      <div class="dj">
+        <button id="djBtn">🎤 DJ Paul</button>
+        <button id="djRec" title="Graba tu propia voz para el botón DJ Paul (máx. 5 s)">🎙 Grabar voz</button>
       </div>
       <div class="knob"><span>Volumen</span><input type="range" id="sfxVol" min="0" max="100" value="70"><output id="sfxOut">70</output></div>
     </div>
@@ -614,6 +623,15 @@ const SFX = (() => {
   };
   return {
     play(name){ ac(); S[name] && S[name](); },
+    ctx(){ return ac(); },
+    // reproduce un audio con eco (para la voz grabada)
+    echo(buf){ ac(); const t = c.currentTime;
+      const src = c.createBufferSource(); src.buffer = buf;
+      const dry = c.createGain(); dry.gain.value = 1; src.connect(dry); dry.connect(master);
+      const d = c.createDelay(1); d.delayTime.value = .32; const fb = c.createGain(); fb.gain.value = .42;
+      const wet = c.createGain(); wet.gain.value = .55; const lp = filt('lowpass', 2800, .7, wet);
+      src.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); wet.connect(master);
+      src.start(t); },
     vol(v){ if (master) master.gain.value = v; }
   };
 })();
@@ -622,6 +640,58 @@ $('#sampler').addEventListener('pointerdown', e => {
   e.preventDefault(); SFX.play(b.dataset.s);
   b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 120);
 });
+/* ---------- Botón DJ Paul ---------- */
+let djBuf = null;
+async function loadDrop(){
+  try{ const blob = await idb.get('djdrop'); if (!blob) return;
+    djBuf = await SFX.ctx().decodeAudioData(await blob.arrayBuffer());
+    $('#djRec').textContent = '🎙 Regrabar';
+  }catch{ djBuf = null; }
+}
+function sayDJ(){
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const vol = +$('#sfxVol').value / 100;
+  const parts = [['¡D J Paul!', 1], ['Paul', .45], ['Paul', .2]];
+  for (const [txt, v] of parts){
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'es-ES'; u.rate = .85; u.pitch = .4; u.volume = v * vol;
+    const voice = speechSynthesis.getVoices().find(x => /^es/i.test(x.lang)); if (voice) u.voice = voice;
+    speechSynthesis.speak(u);
+  }
+}
+$('#djBtn').addEventListener('pointerdown', async e => {
+  e.preventDefault(); const b = e.currentTarget;
+  b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 150);
+  if (!djBuf) await loadDrop();
+  SFX.play('boom');
+  djBuf ? SFX.echo(djBuf) : sayDJ();
+});
+let rec = null;
+$('#djRec').onclick = async () => {
+  const b = $('#djRec');
+  if (rec){ rec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Este navegador no permite grabar');
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch{ return toast('Necesito permiso del micrófono para grabar tu voz'); }
+  const chunks = [];
+  rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop()); clearTimeout(rec.timer); rec = null;
+    b.classList.remove('rec');
+    const blob = new Blob(chunks, { type: chunks[0] ? chunks[0].type : 'audio/webm' });
+    if (blob.size < 500){ b.textContent = djBuf ? '🎙 Regrabar' : '🎙 Grabar voz'; return toast('No se grabó nada'); }
+    try{ await idb.put('djdrop', blob); djBuf = null; await loadDrop(); toast('✓ Tu voz quedó en el botón DJ Paul'); }
+    catch{ toast('No se pudo guardar la grabación'); }
+  };
+  rec.start(); b.classList.add('rec'); b.textContent = '⏹ Detener';
+  toast('Grabando… di “¡DJ Paul!” (máx. 5 s)');
+  rec.timer = setTimeout(() => rec && rec.stop(), 5000);
+};
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
+
 $('#sfxVol').oninput = e => { $('#sfxOut').textContent = e.target.value; SFX.vol(e.target.value / 100); };
 
 /* ---------- Biblioteca ---------- */
