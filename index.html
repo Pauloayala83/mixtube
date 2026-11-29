@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1014">
+<title>MixTube</title>
+<style>
+:root{
+  --bg:#0e1014; --panel:#171a21; --panel2:#1f232c; --line:#2a2f3a;
+  --text:#e9ecf2; --muted:#8b93a3; --a:#22d3ee; --b:#f472b6; --ok:#4ade80; --warn:#fbbf24;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#444b5a}
+button:active{transform:scale(.97)}
+button.on{background:var(--ok);color:#0b1;color:#05210f;border-color:transparent}
+input[type=text],input[type=search],select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+input[type=range]{width:100%;accent-color:var(--text)}
+header{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.5px;font-size:20px;margin-right:auto}
+.logo span{color:var(--a)}.logo b{color:var(--b)}
+.add{display:flex;gap:8px;flex:1 1 420px;max-width:720px}
+.add input{flex:1}
+label.file{display:inline-flex;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+label.file input{display:none}
+
+.table{display:grid;gap:12px;padding:12px 16px;grid-template-columns:1fr 240px 1fr;align-items:start}
+.deck{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.deck[data-d=A]{border-top:3px solid var(--a)} .deck[data-d=B]{border-top:3px solid var(--b)}
+.deck-head{display:flex;gap:8px;align-items:center;min-width:0}
+.badge{font-weight:800;border-radius:8px;padding:2px 9px;color:#000}
+.deck[data-d=A] .badge{background:var(--a)} .deck[data-d=B] .badge{background:var(--b)}
+.title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;flex:1}
+.src{font-size:12px;color:var(--muted)}
+.screen{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+.screen .yt, .screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.cover{position:absolute;inset:0;display:none;place-items:center;font-size:64px;background:radial-gradient(circle,#2a2f3a,#0e1014)}
+.deck.file .cover{display:grid}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:12px;background:#0b0d11}
+.deck.loaded .empty{display:none}
+.times{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.play{min-width:70px;font-size:18px;font-weight:700}
+.deck[data-d=A] .play.on{background:var(--a);color:#000}
+.deck[data-d=B] .play.on{background:var(--b);color:#000}
+.pads{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:6px}
+.pad{font-size:13px;padding:8px 4px}
+.pad.set{border-color:var(--warn);color:var(--warn)}
+.knob{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.knob output{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+
+.mixer{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:12px}
+.mixer h3{margin:0;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.xf-labels{display:flex;justify-content:space-between;font-weight:800}
+.xf-labels .A{color:var(--a)} .xf-labels .B{color:var(--b)}
+#xf{height:34px}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.meter{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.meter i{display:block;height:100%;width:0}
+.meter.A i{background:var(--a)} .meter.B i{background:var(--b)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hint{font-size:12px;color:var(--muted)}
+
+.panels{display:grid;grid-template-columns:2fr 1fr;gap:12px;padding:0 16px 24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0}
+.panel-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.panel-head h2{margin:0 auto 0 0;font-size:16px}
+.list{display:flex;flex-direction:column;gap:6px;max-height:460px;overflow:auto}
+.item{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;background:var(--panel2);border-radius:10px;padding:6px}
+.item img,.item .ph{width:64px;height:36px;object-fit:cover;border-radius:6px;background:#000;display:grid;place-items:center}
+.item .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .m{font-size:11px;color:var(--muted)}
+.tag{font-size:10px;padding:1px 6px;border-radius:6px;margin-right:4px;border:1px solid var(--line)}
+.tag.on{color:var(--a);border-color:var(--a)} .tag.off{color:var(--ok);border-color:var(--ok)}
+.acts{display:flex;gap:4px}
+.acts button{padding:6px 9px;font-size:13px}
+.acts .ba{color:var(--a)} .acts .bb{color:var(--b)}
+.none{color:var(--muted);padding:16px;text-align:center}
+.note{font-size:12px;color:var(--muted);margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;max-width:90vw}
+#toast.show{opacity:1}
+
+/* Tablet */
+@media (max-width:1000px){
+  .table{grid-template-columns:1fr 1fr}
+  .mixer{grid-column:1/-1;order:3}
+  .mixer .grid-wide{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .panels{grid-template-columns:1fr}
+}
+/* Celular */
+@media (max-width:640px){
+  header{padding:8px 12px}
+  .table{grid-template-columns:1fr;padding:8px 12px;gap:8px}
+  .panels{padding:0 12px calc(16px + env(safe-area-inset-bottom))}
+  .mixer{position:sticky;bottom:0;z-index:10;box-shadow:0 -8px 24px #000a;padding:10px;gap:8px;order:3}
+  .mixer .grid-wide{grid-template-columns:1fr}
+  .mixer .extra{display:none}
+  .mixer.open .extra{display:flex}
+  .deck{padding:10px;gap:8px}
+  .item{grid-template-columns:48px 1fr;}
+  .item img,.item .ph{width:48px;height:27px}
+  .acts{grid-column:1/-1;justify-content:flex-end}
+}
+@media (min-width:641px){ #mixMore{display:none} }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Mix<span>Tu</span><b>be</b></div>
+  <form class="add" id="addForm">
+    <input type="text" id="addInput" placeholder="Pega uno o varios links de YouTube…" autocomplete="off">
+    <button type="submit">Añadir</button>
+  </form>
+  <label class="file" title="Tus propios archivos de audio, disponibles sin internet">⬇ Offline: subir audio<input type="file" id="fileInput" accept="audio/*" multiple></label>
+</header>
+
+<main class="table">
+  <section class="deck" data-d="A"></section>
+  <section class="mixer" id="mixer">
+    <div class="row" style="justify-content:space-between"><h3>Mezclador</h3><button id="mixMore" style="padding:4px 10px">⚙</button></div>
+    <div>
+      <div class="xf-labels"><span class="A">A</span><span class="hint" id="xfVal">centro</span><span class="B">B</span></div>
+      <input type="range" id="xf" min="0" max="1000" value="500" aria-label="Crossfader">
+      <div class="meters"><div class="meter A"><i id="mA"></i></div><div class="meter B"><i id="mB"></i></div></div>
+    </div>
+    <div class="grid2">
+      <button id="toA">⟵ Fundir a A</button>
+      <button id="toB">Fundir a B ⟶</button>
+    </div>
+    <div class="grid-wide extra" style="flex-direction:column;gap:12px">
+      <div class="knob"><span>Fundido</span><input type="range" id="fadeLen" min="1" max="30" value="8"><output id="fadeOut">8s</output></div>
+      <div class="knob"><span>Curva</span>
+        <select id="curve" style="grid-column:2/4"><option value="power">Suave (potencia)</option><option value="linear">Lineal</option><option value="cut">Corte (scratch)</option></select>
+      </div>
+    </div>
+    <button id="automix">🔀 Automix: apagado</button>
+    <div class="hint extra">El Automix toma la cola y funde cada canción con la siguiente, como en una lista de carpeta.</div>
+  </section>
+  <section class="deck" data-d="B"></section>
+</main>
+
+<section class="panels">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Biblioteca</h2>
+      <select id="listSel" title="Listas"></select>
+      <input type="search" id="search" placeholder="Buscar…" style="width:140px">
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <button id="shuffleLib">🔀 Mezclar todo a la cola</button>
+      <button id="delList" hidden>🗑 Borrar lista</button>
+      <button id="exportLib">Exportar</button>
+      <label class="file">Importar<input type="file" id="importLib" accept="application/json"></label>
+    </div>
+    <div class="list" id="libList"></div>
+    <div class="note"><b>En línea</b>: video de YouTube reproducido con el reproductor oficial (con tu sesión Premium iniciada en el navegador no hay anuncios).<br>
+    <b>Offline</b>: tus propios archivos de audio, guardados en este dispositivo. YouTube no permite descargar sus videos fuera de su app, por eso esta app no los descarga.</div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Cola <span class="hint" id="qCount"></span></h2>
+      <button id="shuffleQ" title="Barajar cola">🔀</button>
+      <button id="saveQ" title="Guardar cola como lista">💾</button>
+      <button id="clearQ" title="Vaciar cola">✕</button>
+    </div>
+    <div class="list" id="qList"></div>
+  </div>
+</section>
+<div id="toast"></div>
+
+<template id="deckTpl">
+  <div class="deck-head"><span class="badge"></span><div class="title">Sin pista</div><span class="src"></span></div>
+  <div class="screen"><div class="yt"></div><div class="cover">♪</div><div class="empty">Elige una canción de la biblioteca<br>con el botón de este deck</div></div>
+  <div>
+    <input type="range" class="seek" min="0" max="1000" value="0" aria-label="Posición">
+    <div class="times"><span class="cur">0:00</span><span class="rem">-0:00</span></div>
+  </div>
+  <div class="row">
+    <button class="play">▶</button>
+    <button class="back" title="Atrás 10 s">−10</button>
+    <button class="fwd" title="Adelante 10 s">+10</button>
+    <button class="next" title="Cargar siguiente de la cola">⏭ Cola</button>
+  </div>
+  <div class="pads">
+    <button class="pad" data-i="0">Cue 1</button><button class="pad" data-i="1">Cue 2</button><button class="pad" data-i="2">Cue 3</button>
+    <button class="pad clr" title="Borrar cues">✕</button>
+  </div>
+  <div class="knob"><span>Volumen</span><input type="range" class="vol" min="0" max="100" value="90"><output class="volOut">90</output></div>
+  <div class="knob"><span>Tempo</span><input type="range" class="rate" min="-4" max="4" value="0" step="1"><output class="rateOut">1.00×</output></div>
+</template>
+
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const fmt = s => { if (!isFinite(s) || s < 0) s = 0; s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('show'),2600); }
+
+/* ---------- Almacenamiento ---------- */
+const ls = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
+};
+const S = {
+  lib: ls.get('mt.lib', []),      // {id,type:'yt'|'file',videoId?,fileKey?,title,added}
+  lists: ls.get('mt.lists', []),  // {id,name,ids:[]}
+  queue: ls.get('mt.queue', []),  // track ids
+  set: Object.assign({fade:8, curve:'power'}, ls.get('mt.set', {})),
+  view: 'all', q: ''
+};
+const persist = () => { ls.set('mt.lib', S.lib); ls.set('mt.lists', S.lists); ls.set('mt.queue', S.queue); ls.set('mt.set', S.set); };
+const byId = id => S.lib.find(t => t.id === id);
+
+const idb = (() => {
+  let p;
+  const db = () => p ||= new Promise((res, rej) => {
+    const r = indexedDB.open('mixtube', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => {
+    const t = d.transaction('files', mode); const req = fn(t.objectStore('files'));
+    t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error); }); };
+  return { put:(k,v)=>tx('readwrite',s=>s.put(v,k)), get:k=>tx('readonly',s=>s.get(k)), del:k=>tx('readwrite',s=>s.delete(k)) };
+})();
+
+/* ---------- YouTube ---------- */
+function parseYT(str){
+  const out = [];
+  for (const tok of str.split(/[\s,]+/).filter(Boolean)) {
+    let m = tok.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || tok.match(/^([\w-]{11})$/);
+    if (m) out.push(m[1]);
+  }
+  return [...new Set(out)];
+}
+const thumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+async function fetchTitle(t){
+  try{
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + t.videoId));
+    if (r.ok){ const j = await r.json(); if (j.title){ t.title = j.title; t.author = j.author_name; persist(); renderLib(); renderQueue(); } }
+  }catch{}
+}
+const RATES = [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2];
+
+/* ---------- Deck ---------- */
+class Deck {
+  constructor(name){
+    this.name = name;
+    this.el = document.querySelector(`.deck[data-d=${name}]`);
+    this.el.appendChild($('#deckTpl').content.cloneNode(true));
+    $('.badge', this.el).textContent = name;
+    this.track = null; this.type = null; this.vol = .9; this.gain = 1; this.rate = 1;
+    this.cues = [null, null, null]; this.yt = null; this.ytReady = false; this.pending = null;
+    this.audio = new Audio(); this.audio.preload = 'auto'; this.url = null;
+    this.audio.addEventListener('ended', () => onDeckEnded(this));
+    this.audio.addEventListener('error', () => this.type === 'file' && toast('No se pudo leer el archivo'));
+    this.bind();
+  }
+  bind(){
+    const e = this.el;
+    $('.play', e).onclick = () => this.toggle();
+    $('.back', e).onclick = () => this.seek(this.time() - 10);
+    $('.fwd', e).onclick = () => this.seek(this.time() + 10);
+    $('.next', e).onclick = () => { const t = takeFromQueue(); t ? this.load(t, false) : toast('La cola está vacía'); };
+    const seek = $('.seek', e);
+    seek.addEventListener('input', () => { this.dragging = true; $('.cur', e).textContent = fmt(seek.value / 1000 * this.duration()); });
+    seek.addEventListener('change', () => { this.seek(seek.value / 1000 * this.duration()); this.dragging = false; });
+    const vol = $('.vol', e);
+    vol.oninput = () => { this.vol = vol.value / 100; $('.volOut', e).textContent = vol.value; this.apply(); };
+    const rate = $('.rate', e);
+    rate.oninput = () => this.setRate(RATES[+rate.value + 4]);
+    e.querySelectorAll('.pad[data-i]').forEach(p => p.onclick = () => {
+      if (!this.track) return;
+      const i = +p.dataset.i;
+      if (this.cues[i] == null){ this.cues[i] = this.time(); toast(`Cue ${i+1} guardado en ${fmt(this.cues[i])}`); }
+      else { this.seek(this.cues[i]); if (!this.playing()) this.play(); }
+      this.renderPads();
+    });
+    $('.pad.clr', e).onclick = () => { this.cues = [null,null,null]; this.renderPads(); };
+  }
+  initYT(){
+    const host = $('.yt', this.el);
+    this.yt = new YT.Player(host, {
+      width: '100%', height: '100%',
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin !== 'null' ? location.origin : undefined },
+      events: {
+        onReady: () => {
+          this.ytReady = true; this.apply();
+          if (this.pending){ const {id, auto} = this.pending; this.pending = null; auto ? this.yt.loadVideoById(id) : this.yt.cueVideoById(id); }
+        },
+        onStateChange: ev => {
+          if (this.type !== 'yt') return;
+          if (ev.data === YT.PlayerState.ENDED) onDeckEnded(this);
+          if (ev.data === YT.PlayerState.PLAYING){
+            this.apply(); this.yt.setPlaybackRate(this.rate);
+            const d = this.yt.getVideoData && this.yt.getVideoData();
+            if (d && d.title && this.track && this.track.title !== d.title){ this.track.title = d.title; persist(); renderLib(); this.renderMeta(); }
+          }
+        },
+        onError: ev => {
+          const msg = {2:'link inválido',5:'error del reproductor',100:'video no disponible',101:'el dueño no permite reproducirlo aquí',150:'el dueño no permite reproducirlo aquí'}[ev.data] || 'error';
+          toast(`Deck ${this.name}: ${msg}`);
+        }
+      }
+    });
+  }
+  async load(track, autoplay){
+    this.pause();
+    this.track = track; this.cues = [null, null, null];
+    if (track.type === 'yt'){
+      this.type = 'yt'; this.audio.removeAttribute('src'); this.audio.load();
+      if (this.ytReady){ autoplay ? this.yt.loadVideoById(track.videoId) : this.yt.cueVideoById(track.videoId); }
+      else { this.pending = { id: track.videoId, auto: autoplay }; if (!window.YT) toast('YouTube no cargó: revisa tu conexión'); }
+    } else {
+      this.type = 'file';
+      const blob = await idb.get(track.fileKey).catch(() => null);
+      if (!blob){ toast('Archivo offline no encontrado en este dispositivo'); return; }
+      if (this.url) URL.revokeObjectURL(this.url);
+      this.url = URL.createObjectURL(blob);
+      this.audio.src = this.url; this.audio.playbackRate = this.rate;
+      if (autoplay) this.audio.play().catch(() => toast('Toca ▶ para empezar'));
+    }
+    this.el.classList.add('loaded');
+    this.el.classList.toggle('file', this.type === 'file');
+    this.apply(); this.renderMeta(); this.renderPads();
+  }
+  play(){
+    if (!this.track) return toast(`Deck ${this.name} está vacío`);
+    if (this.type === 'yt' && this.ytReady){ this.yt.unMute(); this.yt.playVideo(); }
+    if (this.type === 'file') this.audio.play().catch(()=>{});
+  }
+  pause(){
+    if (this.type === 'yt' && this.ytReady) this.yt.pauseVideo();
+    if (this.type === 'file') this.audio.pause();
+  }
+  toggle(){ this.playing() ? this.pause() : this.play(); }
+  playing(){
+    if (this.type === 'yt') return this.ytReady && [1, 3].includes(this.yt.getPlayerState());
+    if (this.type === 'file') return !this.audio.paused;
+    return false;
+  }
+  time(){ if (this.type === 'yt') return this.ytReady ? this.yt.getCurrentTime() || 0 : 0; if (this.type === 'file') return this.audio.currentTime || 0; return 0; }
+  duration(){ if (this.type === 'yt') return this.ytReady ? this.yt.getDuration() || 0 : 0; if (this.type === 'file') return isFinite(this.audio.duration) ? this.audio.duration : 0; return 0; }
+  seek(t){ t = Math.max(0, Math.min(t, this.duration() || t)); if (this.type === 'yt' && this.ytReady) this.yt.seekTo(t, true); if (this.type === 'file') this.audio.currentTime = t; }
+  setGain(g){ this.gain = g; this.apply(); }
+  out(){ return Math.max(0, Math.min(1, this.vol * this.gain)); }
+  apply(){
+    const v = this.out();
+    if (this.ytReady && this.type === 'yt') this.yt.setVolume(Math.round(v * 100));
+    this.audio.volume = v;
+  }
+  setRate(r){
+    this.rate = r; $('.rateOut', this.el).textContent = r.toFixed(2) + '×';
+    if (this.type === 'yt' && this.ytReady) this.yt.setPlaybackRate(r);
+    this.audio.playbackRate = r;
+  }
+  renderMeta(){
+    $('.title', this.el).textContent = this.track ? this.track.title : 'Sin pista';
+    $('.src', this.el).textContent = this.track ? (this.track.type === 'yt' ? 'En línea' : 'Offline') : '';
+  }
+  renderPads(){ this.el.querySelectorAll('.pad[data-i]').forEach(p => { const c = this.cues[+p.dataset.i]; p.classList.toggle('set', c != null); p.textContent = c != null ? fmt(c) : `Cue ${+p.dataset.i + 1}`; }); }
+  tick(){
+    const d = this.duration(), t = this.time(), e = this.el;
+    if (!this.dragging){ $('.seek', e).value = d ? t / d * 1000 : 0; $('.cur', e).textContent = fmt(t); }
+    $('.rem', e).textContent = '-' + fmt(d - t);
+    const on = this.playing(); const pb = $('.play', e);
+    pb.textContent = on ? '❚❚' : '▶'; pb.classList.toggle('on', on);
+  }
+}
+
+const A = new Deck('A'), B = new Deck('B');
+const decks = { A, B };
+
+/* ---------- Mezclador ---------- */
+let xf = .5, fadeTimer = null;
+function curve(x){
+  switch (S.set.curve){
+    case 'linear': return [1 - x, x];
+    case 'cut': return [Math.min(1, (1 - x) * 12), Math.min(1, x * 12)];
+    default: return [Math.cos(x * Math.PI / 2), Math.sin(x * Math.PI / 2)];
+  }
+}
+function setXF(x, fromUser){
+  xf = Math.max(0, Math.min(1, x));
+  if (fromUser && fadeTimer){ clearInterval(fadeTimer); fadeTimer = null; transitioning = false; }
+  const [ga, gb] = curve(xf);
+  A.setGain(ga); B.setGain(gb);
+  $('#xf').value = Math.round(xf * 1000);
+  $('#xfVal').textContent = xf < .02 ? 'solo A' : xf > .98 ? 'solo B' : Math.abs(xf - .5) < .02 ? 'centro' : Math.round(xf * 100) + '% B';
+}
+function fadeTo(target, secs, done){
+  clearInterval(fadeTimer);
+  const from = xf, t0 = performance.now(), ms = Math.max(.1, secs) * 1000;
+  fadeTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    setXF(from + (target - from) * k);
+    if (k >= 1){ clearInterval(fadeTimer); fadeTimer = null; done && done(); }
+  }, 40);
+}
+$('#xf').addEventListener('input', e => setXF(e.target.value / 1000, true));
+$('#toA').onclick = () => { if (!A.playing()) A.play(); fadeTo(0, S.set.fade, () => B.pause()); };
+$('#toB').onclick = () => { if (!B.playing()) B.play(); fadeTo(1, S.set.fade, () => A.pause()); };
+$('#fadeLen').value = S.set.fade; $('#fadeOut').textContent = S.set.fade + 's';
+$('#fadeLen').oninput = e => { S.set.fade = +e.target.value; $('#fadeOut').textContent = S.set.fade + 's'; persist(); };
+$('#curve').value = S.set.curve;
+$('#curve').onchange = e => { S.set.curve = e.target.value; persist(); setXF(xf); };
+$('#mixMore').onclick = () => $('#mixer').classList.toggle('open');
+
+/* ---------- Automix ---------- */
+let automix = false, transitioning = false;
+const liveDeck = () => xf <= .5 ? A : B;
+function renderAutomix(){ const b = $('#automix'); b.classList.toggle('on', automix); b.textContent = '🔀 Automix: ' + (automix ? 'encendido' : 'apagado'); }
+$('#automix').onclick = () => {
+  automix = !automix; renderAutomix();
+  if (automix && !A.playing() && !B.playing()){
+    const t = takeFromQueue();
+    if (!t){ automix = false; renderAutomix(); return toast('Añade canciones a la cola primero'); }
+    setXF(0); A.load(t, true);
+  }
+};
+function transition(){
+  if (transitioning) return;
+  const live = liveDeck(), other = live === A ? B : A;
+  const next = takeFromQueue();
+  if (!next){ automix = false; renderAutomix(); toast('Cola terminada'); return; }
+  transitioning = true;
+  other.load(next, true);
+  // espera a que el otro deck suene antes de fundir (máx 6 s)
+  const t0 = Date.now();
+  const wait = setInterval(() => {
+    if (other.playing() || Date.now() - t0 > 6000){
+      clearInterval(wait);
+      fadeTo(other === A ? 0 : 1, S.set.fade, () => { live.pause(); transitioning = false; });
+    }
+  }, 200);
+}
+function onDeckEnded(deck){ if (automix && deck === liveDeck() && !transitioning) transition(); }
+setInterval(() => {
+  A.tick(); B.tick();
+  $('#mA').style.width = (A.playing() ? A.out() * 100 : 0) + '%';
+  $('#mB').style.width = (B.playing() ? B.out() * 100 : 0) + '%';
+  if (!automix || transitioning) return;
+  const live = liveDeck(); const d = live.duration();
+  if (live.playing() && d > 0 && d - live.time() <= S.set.fade / live.rate + 1) transition();
+}, 250);
+
+/* ---------- Biblioteca ---------- */
+function addYT(ids){
+  let n = 0;
+  for (const videoId of ids){
+    if (S.lib.some(t => t.type === 'yt' && t.videoId === videoId)) continue;
+    const t = { id: uid(), type: 'yt', videoId, title: 'YouTube · ' + videoId, added: Date.now() };
+    S.lib.unshift(t); n++; fetchTitle(t);
+  }
+  persist(); renderLib();
+  toast(n ? `${n} video(s) añadidos a la biblioteca` : 'Ya estaban en la biblioteca');
+}
+$('#addForm').onsubmit = e => {
+  e.preventDefault();
+  const ids = parseYT($('#addInput').value);
+  if (!ids.length) return toast('No encontré links de YouTube válidos');
+  addYT(ids); $('#addInput').value = '';
+};
+$('#fileInput').onchange = async e => {
+  const files = [...e.target.files]; let n = 0;
+  for (const f of files){
+    const key = uid();
+    try { await idb.put(key, f); } catch { toast('No hay espacio para guardar ' + f.name); continue; }
+    S.lib.unshift({ id: uid(), type: 'file', fileKey: key, title: f.name.replace(/\.[^.]+$/, ''), size: f.size, added: Date.now() }); n++;
+  }
+  e.target.value = ''; persist(); renderLib(); toast(`${n} archivo(s) guardados para usar offline`);
+};
+function takeFromQueue(){
+  while (S.queue.length){ const t = byId(S.queue.shift()); persist(); renderQueue(); if (t) return t; }
+  return null;
+}
+function viewTracks(){
+  let ts = S.lib;
+  if (S.view !== 'all'){ const l = S.lists.find(l => l.id === S.view); ts = l ? l.ids.map(byId).filter(Boolean) : []; }
+  if (S.q){ const q = S.q.toLowerCase(); ts = ts.filter(t => t.title.toLowerCase().includes(q)); }
+  return ts;
+}
+function itemHTML(t, acts){
+  const img = t.type === 'yt' ? `<img loading="lazy" src="${thumb(t.videoId)}" alt="">` : `<div class="ph">♪</div>`;
+  const tag = t.type === 'yt' ? '<span class="tag on">En línea</span>' : '<span class="tag off">Offline</span>';
+  return `<div class="item" data-id="${t.id}">${img}<div style="min-width:0"><div class="t">${esc(t.title)}</div><div class="m">${tag}${esc(t.author || '')}</div></div><div class="acts">${acts}</div></div>`;
+}
+function renderLists(){
+  const sel = $('#listSel');
+  sel.innerHTML = `<option value="all">Toda la biblioteca (${S.lib.length})</option>` +
+    S.lists.map(l => `<option value="${l.id}">${esc(l.name)} (${l.ids.length})</option>`).join('');
+  if (S.view !== 'all' && !S.lists.some(l => l.id === S.view)) S.view = 'all';
+  sel.value = S.view; $('#delList').hidden = S.view === 'all';
+}
+function renderLib(){
+  renderLists();
+  const ts = viewTracks(), list = $('#libList');
+  const inList = S.view !== 'all';
+  list.innerHTML = ts.length ? ts.map(t => itemHTML(t,
+    `<button class="ba" data-a="A" title="Cargar en deck A">A</button><button class="bb" data-a="B" title="Cargar en deck B">B</button><button data-a="q" title="Añadir a la cola">＋</button>` +
+    (S.lists.length && !inList ? `<button data-a="l" title="Añadir a una lista">☰</button>` : '') +
+    `<button data-a="x" title="${inList ? 'Quitar de la lista' : 'Eliminar'}">🗑</button>`)).join('')
+    : `<div class="none">${S.lib.length ? 'Nada coincide' : 'Tu biblioteca está vacía.<br>Pega un link de YouTube arriba o sube audio para offline.'}</div>`;
+}
+$('#libList').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = byId(b.closest('.item').dataset.id); if (!t) return;
+  const a = b.dataset.a;
+  if (a === 'A' || a === 'B') decks[a].load(t, false);
+  if (a === 'q'){ S.queue.push(t.id); persist(); renderQueue(); toast('Añadido a la cola'); }
+  if (a === 'l'){
+    const names = S.lists.map((l, i) => `${i + 1}. ${l.name}`).join('\n');
+    const i = parseInt(prompt('¿A qué lista?\n' + names, '1'), 10) - 1;
+    const l = S.lists[i]; if (l && !l.ids.includes(t.id)){ l.ids.push(t.id); persist(); renderLib(); toast('Añadido a ' + l.name); }
+  }
+  if (a === 'x'){
+    if (S.view !== 'all'){ const l = S.lists.find(l => l.id === S.view); l.ids = l.ids.filter(id => id !== t.id); }
+    else {
+      if (!confirm(`¿Eliminar "${t.title}" de la biblioteca?`)) return;
+      S.lib = S.lib.filter(x => x !== t);
+      S.queue = S.queue.filter(id => id !== t.id);
+      S.lists.forEach(l => l.ids = l.ids.filter(id => id !== t.id));
+      if (t.type === 'file') idb.del(t.fileKey).catch(()=>{});
+    }
+    persist(); renderLib(); renderQueue();
+  }
+};
+$('#listSel').onchange = e => { S.view = e.target.value; renderLib(); };
+$('#search').oninput = e => { S.q = e.target.value.trim(); renderLib(); };
+$('#delList').onclick = () => {
+  const l = S.lists.find(l => l.id === S.view);
+  if (l && confirm(`¿Borrar la lista "${l.name}"? (las canciones siguen en la biblioteca)`)){ S.lists = S.lists.filter(x => x !== l); S.view = 'all'; persist(); renderLib(); }
+};
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+$('#shuffleLib').onclick = () => {
+  const ts = viewTracks(); if (!ts.length) return toast('No hay canciones');
+  S.queue = shuffle(ts.map(t => t.id)); persist(); renderQueue(); toast(`${ts.length} canciones mezcladas en la cola`);
+};
+$('#exportLib').onclick = () => {
+  const data = { app: 'mixtube', v: 1, lib: S.lib.filter(t => t.type === 'yt'), lists: S.lists };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = 'mixtube-biblioteca.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('Exportados los videos y listas (los archivos offline quedan en este dispositivo)');
+};
+$('#importLib').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try{
+    const d = JSON.parse(await f.text()); if (d.app !== 'mixtube') throw 0;
+    let n = 0;
+    for (const t of d.lib || []) if (t.type === 'yt' && !S.lib.some(x => x.id === t.id || (x.type==='yt' && x.videoId === t.videoId))){ S.lib.push(t); n++; }
+    for (const l of d.lists || []) if (!S.lists.some(x => x.id === l.id)) S.lists.push({ ...l, ids: l.ids.filter(byId) });
+    persist(); renderLib(); toast(`Importados ${n} videos`);
+  }catch{ toast('Archivo no válido'); }
+};
+
+/* ---------- Cola ---------- */
+function renderQueue(){
+  $('#qCount').textContent = S.queue.length ? `(${S.queue.length})` : '';
+  const ts = S.queue.map(byId);
+  $('#qList').innerHTML = S.queue.length ? ts.map((t, i) => t ? itemHTML(t,
+    `<button data-a="up" data-i="${i}" title="Subir">↑</button><button data-a="dn" data-i="${i}" title="Bajar">↓</button><button data-a="rm" data-i="${i}" title="Quitar">✕</button>`) : '').join('')
+    : `<div class="none">Vacía. Usa ＋ en la biblioteca o “Mezclar todo”.</div>`;
+}
+$('#qList').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i, q = S.queue;
+  if (b.dataset.a === 'up' && i > 0) [q[i - 1], q[i]] = [q[i], q[i - 1]];
+  if (b.dataset.a === 'dn' && i < q.length - 1) [q[i + 1], q[i]] = [q[i], q[i + 1]];
+  if (b.dataset.a === 'rm') q.splice(i, 1);
+  persist(); renderQueue();
+};
+$('#shuffleQ').onclick = () => { shuffle(S.queue); persist(); renderQueue(); };
+$('#clearQ').onclick = () => { if (S.queue.length && confirm('¿Vaciar la cola?')){ S.queue = []; persist(); renderQueue(); } };
+$('#saveQ').onclick = () => {
+  if (!S.queue.length) return toast('La cola está vacía');
+  const name = prompt('Nombre de la lista:', 'Mi mezcla ' + new Date().toLocaleDateString());
+  if (!name) return;
+  S.lists.push({ id: uid(), name: name.trim(), ids: [...S.queue] }); persist(); renderLib(); toast('Lista guardada');
+};
+
+/* ---------- Atajos de teclado (computador) ---------- */
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input[type=text],input[type=search],select')) return;
+  if (e.key === 'a') A.toggle();
+  if (e.key === 'l') B.toggle();
+  if (e.key === 'ArrowLeft') setXF(xf - .05, true);
+  if (e.key === 'ArrowRight') setXF(xf + .05, true);
+});
+
+/* ---------- Arranque ---------- */
+renderLib(); renderQueue(); renderAutomix(); setXF(.5);
+window.onYouTubeIframeAPIReady = () => { A.initYT(); B.initYT(); };
+const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+s.onerror = () => toast('Sin conexión a YouTube: solo funcionan las canciones offline');
+document.head.appendChild(s);
+</script>
+</body>
+</html>
