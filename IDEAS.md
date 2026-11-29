@@ -30,7 +30,20 @@ Extras posibles:
 
 **Esfuerzo estimado:** medio (más que los cambios anteriores, pero totalmente posible).
 
-## 2. Otras ideas mencionadas
+## 2. TV como segunda pantalla (video en el TV, controles solo en el celular)
+
+**El problema:** al duplicar la pantalla, el TV muestra exactamente lo mismo que el celular, así que
+o se ve el video a pantalla completa o se ven los controles, pero no cada cosa en su lugar.
+
+**La solución:** que el TV (o el deco Android TV) abra su propia página de MixTube en "modo pantalla",
+vinculada al celular con un código, igual que la pre-escucha de la idea 1:
+- El TV muestra solo los videos A y B, con el fundido del crossfader y la marca DJ PAUL.
+- El celular muestra la mesa completa y manda las órdenes (play, cue, crossfader) en tiempo real.
+- El sonido sale del TV o del parlante conectado al TV.
+
+Usa el mismo servicio en tiempo real que la idea 1, así que conviene construir las dos juntas.
+
+## 3. Otras ideas mencionadas
 - Ecualizador de 3 bandas, filtro, eco y reverb para los **archivos offline** (con YouTube no se puede).
 - Buscar videos de YouTube dentro de la app (requiere una clave gratuita de la API de YouTube).
 - Sincronizar la biblioteca entre dispositivos con una cuenta.

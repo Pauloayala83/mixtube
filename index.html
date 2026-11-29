@@ -105,12 +105,16 @@ body.tv #tvUI{display:block}
 #tvBrand{position:fixed;left:3vw;top:3vh;z-index:110;font-weight:900;font-size:5vh;letter-spacing:2px;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px #000);pointer-events:none}
 #tvTitle{position:fixed;left:3vw;top:11vh;z-index:110;max-width:70vw;font-size:3.2vh;font-weight:700;text-shadow:0 2px 8px #000;pointer-events:none;transition:opacity .4s}
 #tvTap{position:fixed;inset:0;z-index:105}
-#tvBar{position:fixed;left:50%;bottom:3vh;transform:translateX(-50%);z-index:120;width:min(720px,94vw);background:#000c;border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:auto auto 1fr auto auto auto auto;gap:8px;align-items:center;transition:opacity .4s}
+#tvBar{position:fixed;left:50%;bottom:2vh;transform:translateX(-50%);z-index:120;width:min(980px,96vw);background:#000d;border:1px solid var(--line);border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;gap:8px;transition:opacity .4s}
 #tvBar.hide{opacity:0;pointer-events:none}
-#tvBar input{height:30px}
+#tvBar .tvrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+#tvBar .tvrow input{flex:1;min-width:120px;height:30px}
+#tvBar button{padding:7px 10px;font-size:13px}
+#tvBar .dA{border-color:var(--a)} #tvBar .dB{border-color:var(--b)}
+#tvBar .dA.on{background:var(--a);color:#000} #tvBar .dB.on{background:var(--b);color:#000}
+#tvPin.on{background:var(--warn);color:#000}
 #tvBar .A{color:var(--a);font-weight:800} #tvBar .B{color:var(--b);font-weight:800}
 #tvBar .dj{background:linear-gradient(90deg,var(--a),var(--b));color:#000;border:0;font-weight:800}
-@media (max-width:640px){ #tvBar{grid-template-columns:auto 1fr auto auto;} #tvBar .opt{display:none} }
 #toast{z-index:200}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;max-width:90vw}
 #toast.show{opacity:1}
@@ -258,13 +262,25 @@ body.tv #tvUI{display:block}
   <div id="tvBrand">DJ PAUL</div>
   <div id="tvTitle"></div>
   <div id="tvBar">
-    <button class="opt" id="tvToA">⟵ A</button>
-    <span class="A">A</span>
-    <input type="range" id="tvXf" min="0" max="1000" value="500" aria-label="Crossfader">
-    <span class="B">B</span>
-    <button class="opt" id="tvToB">B ⟶</button>
-    <button class="dj opt" id="tvDj">🎤 DJ Paul</button>
-    <button id="tvExit" title="Salir del modo TV">✕</button>
+    <div class="tvrow">
+      <button class="dA" id="tvPlayA">A ▶</button>
+      <button class="dA" id="tvCueA" title="Ir al Cue 1 del deck A">Cue A</button>
+      <span class="A">A</span>
+      <input type="range" id="tvXf" min="0" max="1000" value="500" aria-label="Crossfader">
+      <span class="B">B</span>
+      <button class="dB" id="tvCueB" title="Ir al Cue 1 del deck B">Cue B</button>
+      <button class="dB" id="tvPlayB">B ▶</button>
+    </div>
+    <div class="tvrow">
+      <button id="tvToA">⟵ Fundir A</button>
+      <button id="tvNext" title="Carga la siguiente de la cola y funde">⏭ Siguiente</button>
+      <button id="tvAuto">🔀 Auto</button>
+      <button id="tvToB">Fundir B ⟶</button>
+      <button class="dj" id="tvDj">🎤 DJ Paul</button>
+      <button class="sx" data-s="horn">📯</button><button class="sx" data-s="boom">💥</button><button class="sx" data-s="riser">🌪</button><button class="sx" data-s="laser">⚡</button>
+      <button id="tvPin" title="Dejar el panel siempre visible">📌</button>
+      <button id="tvExit" title="Salir del modo TV">✕</button>
+    </div>
   </div>
 </div>
 <div id="toast"></div>
@@ -396,7 +412,7 @@ class Deck {
     const host = $('.yt', this.el);
     this.yt = new YT.Player(host, {
       width: '100%', height: '100%',
-      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0, origin: location.origin !== 'null' ? location.origin : undefined },
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0, fs: 0, origin: location.origin !== 'null' ? location.origin : undefined },
       events: {
         onReady: () => {
           this.ytReady = true; this.apply();
@@ -1032,7 +1048,7 @@ for (const d of [A, B]) d.audio.addEventListener('timeupdate', () => {
 /* ---------- Modo TV ---------- */
 let tvHide;
 function tvShowBar(){ $('#tvBar').classList.remove('hide'); $('#tvTitle').style.opacity = 1; clearTimeout(tvHide);
-  tvHide = setTimeout(() => { $('#tvBar').classList.add('hide'); }, 4000); }
+  tvHide = setTimeout(() => { if (!tvPinned) $('#tvBar').classList.add('hide'); }, 6000); }
 async function tvEnter(){
   document.body.classList.add('tv'); setXF(xf); tvShowBar();
   try{ await document.documentElement.requestFullscreen(); }catch{}
@@ -1051,9 +1067,24 @@ $('#tvTap').onclick = tvShowBar;
 $('#tvBar').addEventListener('pointerdown', tvShowBar);
 $('#tvXf').addEventListener('input', e => setXF(e.target.value / 1000, true));
 $('#tvToA').onclick = () => $('#toA').click();
+let tvPinned = false;
+$('#tvPin').onclick = () => { tvPinned = !tvPinned; $('#tvPin').classList.toggle('on', tvPinned); tvShowBar(); };
+$('#tvPlayA').onclick = () => A.toggle();
+$('#tvPlayB').onclick = () => B.toggle();
+const cueGo = d => { if (d.cues[0] == null) return toast(`Deck ${d.name}: marca primero el Cue 1`); d.seek(d.cues[0]); if (!d.playing()) d.play(); };
+$('#tvCueA').onclick = () => cueGo(A);
+$('#tvCueB').onclick = () => cueGo(B);
+$('#tvNext').onclick = () => { if (!S.queue.length) return toast('La cola está vacía'); transition(); };
+$('#tvAuto').onclick = () => $('#automix').click();
+document.querySelectorAll('#tvBar .sx').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); SFX.play(b.dataset.s); }));
 $('#tvToB').onclick = () => $('#toB').click();
 $('#tvDj').addEventListener('pointerdown', e => { e.preventDefault(); $('#djBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
-setInterval(() => { if (!document.body.classList.contains('tv')) return; const t = liveDeck().track; $('#tvTitle').textContent = t ? t.title : ''; }, 500);
+setInterval(() => {
+  if (!document.body.classList.contains('tv')) return;
+  const t = liveDeck().track; $('#tvTitle').textContent = t ? t.title : '';
+  for (const d of [A, B]){ const b = $('#tvPlay' + d.name), on = d.playing(); b.textContent = d.name + (on ? ' ❚❚' : ' ▶'); b.classList.toggle('on', on); }
+  $('#tvAuto').classList.toggle('on', automix);
+}, 300);
 
 /* ---------- Atajos de teclado (computador) ---------- */
 document.addEventListener('keydown', e => {
