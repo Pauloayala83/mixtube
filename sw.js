@@ -1,5 +1,5 @@
 // Service worker: guarda la app para que abra sin internet (los videos de YouTube siempre requieren conexión)
-const CACHE = 'mixtube-v12';
+const CACHE = 'mixtube-v14';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './djpaul.mp3'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
