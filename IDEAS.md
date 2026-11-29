@@ -30,7 +30,11 @@ Extras posibles:
 
 **Esfuerzo estimado:** medio (más que los cambios anteriores, pero totalmente posible).
 
-## 2. TV como segunda pantalla (video en el TV, controles solo en el celular)
+## 2. TV como segunda pantalla (video en el TV, controles solo en el celular) ✅ hecho (versión 1)
+
+Ya existe: en el TV abrir `pauloayala83.github.io/mixtube/tv.html`, y en el celular 📡 Conectar pantalla TV.
+Pendiente: que también funcione como receptor de Google Cast (sin navegador en el TV).
+
 
 **El problema:** al duplicar la pantalla, el TV muestra exactamente lo mismo que el celular, así que
 o se ve el video a pantalla completa o se ven los controles, pero no cada cosa en su lugar.

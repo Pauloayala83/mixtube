@@ -116,6 +116,15 @@ body.tv #tvUI{display:block}
 #tvBar .A{color:var(--a);font-weight:800} #tvBar .B{color:var(--b);font-weight:800}
 #tvBar .dj{background:linear-gradient(90deg,var(--a),var(--b));color:#000;border:0;font-weight:800}
 #toast{z-index:200}
+/* Pantalla TV conectada (receptor) */
+body.screen #tvBar,body.screen #tvTap{display:none!important}
+#scrCode{position:fixed;inset:0;z-index:150;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:radial-gradient(circle,#1a1f2a,#000);text-align:center}
+body.screen #scrCode{display:flex}
+body.screen.linked #scrCode{display:none}
+#scrCode .big{font-size:18vh;font-weight:900;letter-spacing:2vw;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+#scrCode .lbl{font-size:3.5vh;color:var(--muted)}
+#scrCode .st{font-size:2.5vh;color:var(--muted)}
+#linkBtn.on{background:var(--ok);color:#05210f;border-color:transparent}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;max-width:90vw}
 #toast.show{opacity:1}
 
@@ -200,6 +209,7 @@ body.tv #tvUI{display:block}
       </div>
     </div>
     <button id="automix">🔀 Automix: apagado</button>
+    <button id="linkBtn" title="Conecta el TV como pantalla separada">📡 Conectar pantalla TV</button>
     <button id="tvBtn" title="Video a pantalla completa para proyectar en el TV">📺 Modo TV</button>
     <button id="wakeBtn" title="Evita que la pantalla se apague mientras mezclas">🔆 Pantalla encendida: no</button>
     <div class="extra" style="flex-direction:column;gap:8px">
@@ -283,6 +293,7 @@ body.tv #tvUI{display:block}
     </div>
   </div>
 </div>
+<div id="scrCode"><div class="lbl">Pantalla MixTube · escribe este código en tu celular</div><div class="big" id="scrNum">·····</div><div class="lbl">En el celular: 🎛 Más → 📡 Conectar pantalla TV</div><div class="st" id="scrSt">Preparando…</div></div>
 <div id="toast"></div>
 
 <template id="deckTpl">
@@ -438,7 +449,9 @@ class Deck {
   async load(track, autoplay){
     this.pause(); this.stutter(false);
     this.track = track; this.cues = [null, null, null]; this.loop = null; this.taps = [];
-    if (track.type === 'yt'){
+    if (track.type === 'shown'){
+      this.type = 'shown'; if (this.ytReady) this.yt.pauseVideo();
+    } else if (track.type === 'yt'){
       this.type = 'yt'; this.audio.removeAttribute('src'); this.audio.load();
       if (this.ytReady){ autoplay ? this.yt.loadVideoById(track.videoId) : this.yt.cueVideoById(track.videoId); }
       else { this.pending = { id: track.videoId, auto: autoplay }; if (!window.YT) toast('YouTube no cargó: revisa tu conexión'); }
@@ -457,7 +470,7 @@ class Deck {
   }
   play(){
     if (!this.track) return toast(`Deck ${this.name} está vacío`);
-    if (this.type === 'yt' && this.ytReady){ this.yt.unMute(); this.yt.playVideo(); }
+    if (this.type === 'yt' && this.ytReady){ if (IS_SCREEN) this.yt.mute(); else this.yt.unMute(); this.yt.playVideo(); }
     if (this.type === 'file') this.audio.play().catch(()=>{});
   }
   pause(){
@@ -1085,6 +1098,94 @@ setInterval(() => {
   for (const d of [A, B]){ const b = $('#tvPlay' + d.name), on = d.playing(); b.textContent = d.name + (on ? ' ❚❚' : ' ▶'); b.classList.toggle('on', on); }
   $('#tvAuto').classList.toggle('on', automix);
 }, 300);
+
+/* ---------- Pantalla TV separada (el TV muestra el video, el celular controla) ---------- */
+const QS = new URLSearchParams(location.search);
+const IS_SCREEN = QS.has('pantalla');
+const PEER_OPTS = (() => { const h = QS.get('peerhost'); if (!h) return {}; const [host, port] = h.split(':'); return { host, port: +port || 9000, path: '/', secure: false }; })();
+const PREFIX = 'mixtube-djpaul-';
+function loadPeerLib(){
+  return window.Peer ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'peerjs.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+}
+function deckState(d){
+  const t = d.track;
+  return { id: t ? t.id : null, type: t ? t.type : null, videoId: t ? t.videoId : null, title: t ? t.title : '',
+           playing: d.playing(), time: d.time(), rate: d.rate, fx: d.fx };
+}
+// --- Lado celular (controla) ---
+let link = null, linkTimer = null;
+function sendState(){ if (link && link.open) link.send({ t: 'state', xf, at: Date.now(), A: deckState(A), B: deckState(B), dj: 'DJ PAUL' }); }
+$('#linkBtn').onclick = async () => {
+  if (link){ link.close(); return; }
+  const code = (prompt('Código que aparece en el TV:') || '').replace(/\D/g, '');
+  if (!code) return;
+  try{ await loadPeerLib(); }catch{ return toast('No se pudo cargar la conexión'); }
+  toast('Conectando con el TV…');
+  const me = new Peer(PEER_OPTS);
+  me.on('error', e => { toast('No se pudo conectar: revisa el código'); try{ me.destroy(); }catch{} });
+  me.on('open', () => {
+    link = me.connect(PREFIX + code, { reliable: true });
+    link.on('open', () => {
+      $('#linkBtn').classList.add('on'); $('#linkBtn').textContent = '📡 Pantalla TV conectada ✓';
+      toast('✓ TV conectado: el video se ve allá y tú sigues usando la app');
+      sendState(); linkTimer = setInterval(sendState, 400);
+    });
+    link.on('close', () => {
+      clearInterval(linkTimer); link = null; try{ me.destroy(); }catch{}
+      $('#linkBtn').classList.remove('on'); $('#linkBtn').textContent = '📡 Conectar pantalla TV';
+      toast('Pantalla TV desconectada');
+    });
+  });
+};
+// --- Lado TV (muestra) ---
+if (IS_SCREEN){
+  document.body.classList.add('tv', 'screen');
+  A.vol = B.vol = 0;   // el sonido sale del celular / parlante
+  const code = String(Math.floor(10000 + Math.random() * 90000));
+  $('#scrNum').textContent = code;
+  const st = m => $('#scrSt').textContent = m;
+  // mantener la pantalla encendida
+  wakeOn = true; lockScreen();
+  let lastMsg = 0;
+  const apply = async m => {
+    lastMsg = Date.now();
+    document.body.classList.add('linked');
+    setXF(m.xf);
+    const lag = (Date.now() - m.at) / 1000;
+    for (const d of [A, B]){
+      const s = m[d.name];
+      if (!s.id){ if (d.track){ d.pause(); d.track = null; d.el.classList.remove('loaded'); } continue; }
+      if (!d.track || d.track.id !== s.id){
+        await d.load({ id: s.id, type: s.type === 'yt' ? 'yt' : 'shown', videoId: s.videoId, title: s.title }, s.playing);
+        if (s.type !== 'yt'){ d.el.classList.add('loaded', 'file'); }
+        continue;
+      }
+      if (s.type !== 'yt') continue;
+      d.vol = 0; d.fx = 1; d.apply();
+      if (Math.abs(d.rate - s.rate) > .01) d.setRate(s.rate);
+      if (s.playing && !d.playing()) d.play();
+      if (!s.playing && d.playing()) d.pause();
+      const target = s.time + (s.playing ? lag * s.rate : 0);
+      if (Math.abs(d.time() - target) > .7) d.seek(target);
+    }
+  };
+  (async () => {
+    try{ await loadPeerLib(); }catch{ return st('Sin conexión a internet'); }
+    const start = () => {
+      const peer = new Peer(PREFIX + code, PEER_OPTS);
+      peer.on('open', () => st('Esperando al celular…'));
+      peer.on('error', e => { st('Reintentando…'); try{ peer.destroy(); }catch{} setTimeout(start, 3000); });
+      peer.on('connection', c => {
+        c.on('data', m => m && m.t === 'state' && apply(m));
+        c.on('close', () => { document.body.classList.remove('linked'); st('Celular desconectado. Esperando…'); });
+      });
+    };
+    start();
+  })();
+  setInterval(() => { const t = liveDeck().track; $('#tvTitle').textContent = t ? t.title : ''; }, 500);
+  // un toque/clic en el TV pone pantalla completa y permite reproducir
+  document.addEventListener('click', () => { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(()=>{}); for (const d of [A, B]) if (d.type === 'yt' && d.ytReady) d.yt.mute(); });
+}
 
 /* ---------- Atajos de teclado (computador) ---------- */
 document.addEventListener('keydown', e => {
