@@ -412,7 +412,7 @@ class Deck {
     const host = $('.yt', this.el);
     this.yt = new YT.Player(host, {
       width: '100%', height: '100%',
-      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0, fs: 0, origin: location.origin !== 'null' ? location.origin : undefined },
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0, fs: 1, origin: location.origin !== 'null' ? location.origin : undefined },
       events: {
         onReady: () => {
           this.ytReady = true; this.apply();
