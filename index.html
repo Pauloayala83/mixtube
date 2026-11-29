@@ -85,6 +85,11 @@ label.file input{display:none}
 .acts .ba{color:var(--a)} .acts .bb{color:var(--b)}
 .none{color:var(--muted);padding:16px;text-align:center}
 .note{font-size:12px;color:var(--muted);margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+#clipBar{position:fixed;left:12px;right:12px;top:12px;z-index:60;display:none;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--a);border-radius:14px;padding:10px 12px;box-shadow:0 8px 30px #000a}
+#clipBar.show{display:flex}
+#clipBar img{width:64px;height:36px;border-radius:6px;object-fit:cover;background:#000}
+#clipBar .t{flex:1;min-width:0;font-size:14px}
+#clipBar button.go{background:var(--a);color:#000;border:0;font-weight:700}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;max-width:90vw}
 #toast.show{opacity:1}
 
@@ -223,6 +228,7 @@ label.file input{display:none}
     <div class="list" id="qList"></div>
   </div>
 </section>
+<div id="clipBar"><img alt=""><div class="t"><b>¿Guardar el video copiado?</b><div class="hint" id="clipT"></div></div><button class="go" id="clipYes">Guardar</button><button id="clipNo">✕</button></div>
 <div id="toast"></div>
 
 <template id="deckTpl">
@@ -783,9 +789,33 @@ $('#pasteBtn').onclick = async () => {
     const txt = await navigator.clipboard.readText();
     const ids = parseYT(txt || '');
     if (!ids.length) return toast('El portapapeles no tiene un link de YouTube');
-    addYT(ids);
+    clipSeen = txt; hideClip(); addYT(ids);
   }catch{ toast('Mantén presionado el campo de texto y elige “Pegar”'); $('#addInput').focus(); }
 };
+/* Detecta un link de YouTube copiado al volver a la app */
+let clipSeen = ls.get('mt.clipSeen', ''), clipIds = [];
+const hideClip = () => $('#clipBar').classList.remove('show');
+async function checkClipboard(){
+  try{
+    if (!navigator.clipboard || !navigator.permissions) return;
+    const st = await navigator.permissions.query({ name: 'clipboard-read' });
+    if (st.state !== 'granted') return;           // se activa después de usar 📋 Pegar una vez
+    const txt = (await navigator.clipboard.readText() || '').trim();
+    if (!txt || txt === clipSeen) return;
+    const ids = parseYT(txt).filter(id => !S.lib.some(t => t.type === 'yt' && t.videoId === id));
+    if (!ids.length) return;
+    clipSeen = txt; ls.set('mt.clipSeen', txt); clipIds = ids;
+    $('#clipBar img').src = thumb(ids[0]);
+    $('#clipT').textContent = ids.length > 1 ? ids.length + ' videos' : 'youtube.com/watch?v=' + ids[0];
+    $('#clipBar').classList.add('show');
+  }catch{}
+}
+$('#clipYes').onclick = () => { hideClip(); addYT(clipIds); };
+$('#clipNo').onclick = hideClip;
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && setTimeout(checkClipboard, 300));
+window.addEventListener('focus', () => setTimeout(checkClipboard, 300));
+setTimeout(checkClipboard, 800);
+
 $('#fileInput').onchange = async e => {
   const files = [...e.target.files]; let n = 0;
   for (const f of files){
