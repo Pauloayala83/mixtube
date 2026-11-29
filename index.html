@@ -116,8 +116,9 @@ label.file input{display:none}
 <header>
   <div class="logo">Mix<span>Tu</span><b>be</b></div>
   <form class="add" id="addForm">
-    <input type="text" id="addInput" placeholder="Pega uno o varios links de YouTube…" autocomplete="off">
-    <button type="submit">Añadir</button>
+    <input type="text" id="addInput" placeholder="Link de YouTube para guardar en la biblioteca…" autocomplete="off">
+    <button type="button" id="pasteBtn" title="Pegar link copiado">📋 Pegar</button>
+    <button type="submit">Guardar</button>
   </form>
   <label class="file" title="Tus propios archivos de audio, disponibles sin internet">⬇ Offline: subir audio<input type="file" id="fileInput" accept="audio/*" multiple></label>
 </header>
@@ -458,21 +459,30 @@ setInterval(() => {
 }, 250);
 
 /* ---------- Biblioteca ---------- */
-function addYT(ids){
+function addYT(ids, sharedTitle){
   let n = 0;
   for (const videoId of ids){
     if (S.lib.some(t => t.type === 'yt' && t.videoId === videoId)) continue;
-    const t = { id: uid(), type: 'yt', videoId, title: 'YouTube · ' + videoId, added: Date.now() };
+    const t = { id: uid(), type: 'yt', videoId, title: (ids.length === 1 && sharedTitle) || 'YouTube · ' + videoId, added: Date.now() };
     S.lib.unshift(t); n++; fetchTitle(t);
   }
   persist(); renderLib();
-  toast(n ? `${n} video(s) añadidos a la biblioteca` : 'Ya estaban en la biblioteca');
+  toast(n ? `✓ ${n} video(s) guardados en la biblioteca` : 'Ya estaba en la biblioteca');
+  if (n){ S.view = 'all'; S.q = ''; $('#search').value = ''; renderLib(); const f = $('#libList .item'); f && f.animate([{background:'#22d3ee55'},{background:'transparent'}],{duration:1500}); }
 }
 $('#addForm').onsubmit = e => {
   e.preventDefault();
   const ids = parseYT($('#addInput').value);
   if (!ids.length) return toast('No encontré links de YouTube válidos');
   addYT(ids); $('#addInput').value = '';
+};
+$('#pasteBtn').onclick = async () => {
+  try{
+    const txt = await navigator.clipboard.readText();
+    const ids = parseYT(txt || '');
+    if (!ids.length) return toast('El portapapeles no tiene un link de YouTube');
+    addYT(ids);
+  }catch{ toast('Mantén presionado el campo de texto y elige “Pegar”'); $('#addInput').focus(); }
 };
 $('#fileInput').onchange = async e => {
   const files = [...e.target.files]; let n = 0;
@@ -603,6 +613,15 @@ document.addEventListener('keydown', e => {
 
 /* ---------- Arranque ---------- */
 if (!/^https?:$/.test(location.protocol)) $('#wrongPlace').hidden = false;
+// Compartido desde la app de YouTube (Compartir → MixTube)
+(() => {
+  const q = new URLSearchParams(location.search);
+  const shared = [q.get('url'), q.get('text')].filter(Boolean).join(' ');
+  if (!shared) return;
+  history.replaceState(null, '', location.pathname);
+  const ids = parseYT(shared);
+  ids.length ? addYT(ids, q.get('title')) : toast('Lo compartido no es un video de YouTube');
+})();
 if ('serviceWorker' in navigator && isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 renderLib(); renderQueue(); renderAutomix(); setXF(.5);
 window.onYouTubeIframeAPIReady = () => { A.initYT(); B.initYT(); };
