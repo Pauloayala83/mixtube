@@ -272,7 +272,7 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
           <option value="32">Cambiar cada 32 tiempos (lento)</option>
         </select>
         <div class="row2">
-          <button id="bgYtBtn">▶ Link YouTube</button>
+          <button id="bgYtBtn">▶ Link YouTube (video o lista)</button>
           <label class="file" style="justify-content:center">📁 Elegir video<input type="file" id="bgFile" accept="video/*"></label>
         </div>
         <div class="hint" id="bgInfo"></div>
@@ -1154,15 +1154,16 @@ setInterval(() => {
 }, 300);
 
 /* ---------- Fondo de discoteca (VJ) ---------- */
+if (S.set.bgYT && !S.set.bgYTs && !S.set.bgList){ S.set.bgYTs = [S.set.bgYT]; }
 S.set.tvShow = S.set.tvShow || 'song'; S.set.bgEvery = S.set.bgEvery || '16'; S.set.bgGenre = S.set.bgGenre || 'all'; S.set.bgType = S.set.bgType || 'anim'; S.set.bgAnim = S.set.bgAnim || 'auto';
 const bgLayer = $('#bgLayer'), bgVideo = $('#bgVideo'), cv = $('#bgCanvas'), cx = cv.getContext('2d');
 let bgYT = null, bgYTReady = false, bgFileURL = null;
 function bgInfo(){
   const t = S.set.bgType;
-  $('#bgInfo').textContent = t === 'yt' ? (S.set.bgYT ? 'Fondo: youtube.com/watch?v=' + S.set.bgYT : 'Toca “Link YouTube” y pega un video de visuales (ej. “VJ loop”)')
+  $('#bgInfo').textContent = t === 'yt' ? (S.set.bgList ? 'Fondo: lista de reproducción de YouTube (aleatoria, cambia al ritmo)' : (S.set.bgYTs && S.set.bgYTs.length) ? `Fondo: ${S.set.bgYTs.length} video(s) de YouTube (cambia al ritmo)` : 'Toca “Link YouTube” y pega un video, varios links o una lista de reproducción')
     : t === 'file' ? (S.set.bgFileName ? 'Fondo: ' + S.set.bgFileName : 'Toca “Elegir video” para usar un video de tu celular')
     : 'Las animaciones laten al ritmo (BPM) de la canción que suena.';
-  $('#bgAnim').hidden = $('#bgGenre').hidden = t !== 'anim'; $('#bgEvery').hidden = t !== 'anim' || S.set.bgAnim !== 'auto';
+  $('#bgAnim').hidden = $('#bgGenre').hidden = t !== 'anim'; $('#bgEvery').hidden = !(t === 'yt' || (t === 'anim' && S.set.bgAnim === 'auto'));
 }
 function renderBg(){
   const on = S.set.tvShow === 'bg';
@@ -1175,21 +1176,52 @@ function renderBg(){
   // video de archivo
   if (active && S.set.bgType === 'file') bgVideo.play().catch(()=>{}); else bgVideo.pause();
   // video de YouTube
-  if (active && S.set.bgType === 'yt' && S.set.bgYT) startBgYT(); else if (bgYTReady) bgYT.pauseVideo();
+  if (active && S.set.bgType === 'yt' && (S.set.bgList || (S.set.bgYTs && S.set.bgYTs.length))) startBgYT(); else if (bgYTReady) bgYT.pauseVideo();
+}
+// Fondo de YouTube: un video, varios videos o una lista de reproducción (sin sonido, aleatorio)
+let bgKey = '', bgPendingSeek = false, bgFirst = true, bgChanges = 0;
+const bgSourceKey = () => S.set.bgList ? 'L:' + S.set.bgList : 'V:' + (S.set.bgYTs || []).join(',');
+function loadBgSource(){
+  if (!bgYTReady) return;
+  bgKey = bgSourceKey(); bgFirst = true;
+  const ids = S.set.bgYTs || [];
+  if (S.set.bgList) bgYT.loadPlaylist({ list: S.set.bgList, listType: 'playlist', index: 0 });
+  else if (ids.length > 1) bgYT.loadPlaylist(ids);
+  else if (ids.length) bgYT.loadVideoById(ids[0]);
+  bgYT.mute();
 }
 function startBgYT(){
   if (!window.YT || !YT.Player) return;
   if (!bgYT){
-    bgYT = new YT.Player($('#bgYt'), { videoId: S.set.bgYT, width: '100%', height: '100%',
-      playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, modestbranding: 1, loop: 1, playlist: S.set.bgYT },
-      events: { onReady: e => { bgYTReady = true; e.target.mute(); e.target.playVideo(); },
-                onStateChange: e => { if (e.data === YT.PlayerState.ENDED){ e.target.seekTo(0); e.target.playVideo(); } } } });
+    bgYT = new YT.Player($('#bgYt'), { width: '100%', height: '100%',
+      playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, modestbranding: 1, cc_load_policy: 0 },
+      events: {
+        onReady: e => { bgYTReady = true; e.target.mute(); loadBgSource(); },
+        onStateChange: e => {
+          const P = YT.PlayerState;
+          if (e.data === P.PLAYING){
+            bgYT.mute(); try{ bgYT.unloadModule('captions'); }catch{}
+            if (bgFirst){ bgFirst = false; try{ bgYT.setShuffle(true); bgYT.setLoop(true); }catch{} bgPendingSeek = true; }
+            if (bgPendingSeek){ bgPendingSeek = false; bgSeekRandom(); }
+          }
+          if (e.data === P.ENDED){ const l = bgYT.getPlaylist(); if (l && l.length > 1) bgYT.nextVideo(); else { bgYT.seekTo(0); bgYT.playVideo(); } }
+        },
+        onError: () => { try{ bgYT.nextVideo(); }catch{} }
+      } });
     return;
   }
   if (!bgYTReady) return;
-  const cur = bgYT.getVideoData && bgYT.getVideoData().video_id;
-  if (cur !== S.set.bgYT) bgYT.loadVideoById(S.set.bgYT); else bgYT.playVideo();
+  if (bgKey !== bgSourceKey()) loadBgSource(); else bgYT.playVideo();
   bgYT.mute();
+}
+function bgSeekRandom(){ const d = bgYT.getDuration(); if (d > 40) bgYT.seekTo(d * (.05 + Math.random() * .85), true); }
+// llamado en cada cambio al ritmo
+function bgYTNext(){
+  if (!bgYTReady) return;
+  bgChanges++;
+  const l = bgYT.getPlaylist && bgYT.getPlaylist();
+  if (l && l.length > 1 && bgChanges % 4 === 0){ bgPendingSeek = true; bgYT.nextVideo(); }
+  else bgSeekRandom();
 }
 async function loadBgFile(){ try{ const blob = await idb.get('bgvideo'); if (blob){ if (bgFileURL) URL.revokeObjectURL(bgFileURL); bgFileURL = URL.createObjectURL(blob); bgVideo.src = bgFileURL; } }catch{} }
 $('#tvShow').onchange = e => { S.set.tvShow = e.target.value; persist(); renderBg(); };
@@ -1201,9 +1233,13 @@ $('#bgGenre').onchange = e => { S.set.bgGenre = e.target.value; if (e.target.val
 $('#bgEvery').onchange = e => { S.set.bgEvery = e.target.value; persist(); };
 $('#tvBg').onclick = () => { S.set.tvShow = S.set.tvShow === 'bg' ? 'song' : 'bg'; persist(); renderBg(); tvShowBar(); };
 $('#bgYtBtn').onclick = () => {
-  const id = parseYT(prompt('Pega el link del video de fondo (YouTube):') || '')[0];
-  if (!id) return toast('No es un link de YouTube válido');
-  S.set.bgYT = id; S.set.bgType = 'yt'; persist(); renderBg(); toast('✓ Video de fondo guardado');
+  const txt = prompt('Pega el link de una LISTA de reproducción, de un video, o varios links separados por espacio:') || '';
+  const list = (txt.match(/[?&]list=([\w-]+)/) || [])[1];
+  const ids = parseYT(txt.replace(/[?&]list=[\w-]+/g, ''));
+  if (!list && !ids.length) return toast('No encontré un link de YouTube válido');
+  S.set.bgList = list || null; S.set.bgYTs = list ? [] : ids; S.set.bgType = 'yt';
+  persist(); renderBg();
+  toast(list ? '✓ Lista de reproducción de fondo guardada' : `✓ ${ids.length} video(s) de fondo guardados`);
 };
 $('#bgFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -1515,7 +1551,15 @@ function switchAnim(){
 (function loop(){
   requestAnimationFrame(loop);
   const now = performance.now(), dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
-  if (!(document.body.classList.contains('tv') && S.set.tvShow === 'bg' && S.set.bgType === 'anim')) return;
+  if (!(document.body.classList.contains('tv') && S.set.tvShow === 'bg')) return;
+  if (S.set.bgType === 'yt'){
+    const d = liveDeck(), bpm = d.playing() ? d.bpm() : 60;
+    const beat = window.beatAnchor ? ((now - window.beatAnchor) / 1000) * bpm / 60 : (beatAcc += dt * bpm / 60);
+    const seg = Math.floor(beat / (+S.set.bgEvery || 16));
+    if (seg !== curSeg){ if (curSeg !== null) bgYTNext(); curSeg = seg; }
+    return;
+  }
+  if (S.set.bgType !== 'anim') return;
   const W = cv.width, H = cv.height, t = now / 1000;
   const d = liveDeck(), bpm = d.playing() ? d.bpm() : 60;
   // tiempo musical: alineado al último TAP (si mediste los BPM) o libre
