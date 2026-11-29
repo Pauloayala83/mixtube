@@ -235,8 +235,22 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
           <option value="yt">▶ Video de YouTube de fondo</option>
           <option value="file">📁 Video de mi celular</option>
         </select>
+        <select id="bgGenre">
+          <option value="all">🎵 Estilo: Todos</option>
+          <option value="techno">🟢 Estilo: Techno (láseres y estrobo)</option>
+          <option value="house">🔵 Estilo: House (láseres y ondas)</option>
+          <option value="edm">⚡ Estilo: EDM / Electrónica</option>
+          <option value="urbano">🔥 Estilo: Reggaetón / Urbano</option>
+          <option value="latino">🌴 Estilo: Cumbia / Latino</option>
+          <option value="retro">🕹 Estilo: Retro 80s / 90s</option>
+        </select>
         <select id="bgAnim">
           <option value="auto">🔀 Cambia sola al ritmo (todas)</option>
+          <option value="laserFan">Láser: abanico</option>
+          <option value="laserCone">Láser: cono giratorio</option>
+          <option value="laserScan">Láser: barrido</option>
+          <option value="laserShow">Láser: show de 6 cañones</option>
+          <option value="strobe">Estroboscópico techno</option>
           <option value="corridor">Pasillo LED</option>
           <option value="startunnel">Túnel de estrellas</option>
           <option value="tunnel">Túnel de neón</option>
@@ -1140,7 +1154,7 @@ setInterval(() => {
 }, 300);
 
 /* ---------- Fondo de discoteca (VJ) ---------- */
-S.set.tvShow = S.set.tvShow || 'song'; S.set.bgEvery = S.set.bgEvery || '16'; S.set.bgType = S.set.bgType || 'anim'; S.set.bgAnim = S.set.bgAnim || 'auto';
+S.set.tvShow = S.set.tvShow || 'song'; S.set.bgEvery = S.set.bgEvery || '16'; S.set.bgGenre = S.set.bgGenre || 'all'; S.set.bgType = S.set.bgType || 'anim'; S.set.bgAnim = S.set.bgAnim || 'auto';
 const bgLayer = $('#bgLayer'), bgVideo = $('#bgVideo'), cv = $('#bgCanvas'), cx = cv.getContext('2d');
 let bgYT = null, bgYTReady = false, bgFileURL = null;
 function bgInfo(){
@@ -1148,7 +1162,7 @@ function bgInfo(){
   $('#bgInfo').textContent = t === 'yt' ? (S.set.bgYT ? 'Fondo: youtube.com/watch?v=' + S.set.bgYT : 'Toca “Link YouTube” y pega un video de visuales (ej. “VJ loop”)')
     : t === 'file' ? (S.set.bgFileName ? 'Fondo: ' + S.set.bgFileName : 'Toca “Elegir video” para usar un video de tu celular')
     : 'Las animaciones laten al ritmo (BPM) de la canción que suena.';
-  $('#bgAnim').hidden = t !== 'anim'; $('#bgEvery').hidden = t !== 'anim' || S.set.bgAnim !== 'auto';
+  $('#bgAnim').hidden = $('#bgGenre').hidden = t !== 'anim'; $('#bgEvery').hidden = t !== 'anim' || S.set.bgAnim !== 'auto';
 }
 function renderBg(){
   const on = S.set.tvShow === 'bg';
@@ -1182,6 +1196,8 @@ $('#tvShow').onchange = e => { S.set.tvShow = e.target.value; persist(); renderB
 $('#bgType').onchange = e => { S.set.bgType = e.target.value; persist(); renderBg(); };
 $('#bgAnim').onchange = e => { S.set.bgAnim = e.target.value; persist(); bgInfo(); };
 $('#bgEvery').value = S.set.bgEvery;
+$('#bgGenre').value = S.set.bgGenre;
+$('#bgGenre').onchange = e => { S.set.bgGenre = e.target.value; if (e.target.value === 'techno' && S.set.bgEvery === '16') { S.set.bgEvery = '8'; $('#bgEvery').value = '8'; } persist(); switchAnim(); };
 $('#bgEvery').onchange = e => { S.set.bgEvery = e.target.value; persist(); };
 $('#tvBg').onclick = () => { S.set.tvShow = S.set.tvShow === 'bg' ? 'song' : 'bg'; persist(); renderBg(); tvShowBar(); };
 $('#bgYtBtn').onclick = () => {
@@ -1209,8 +1225,13 @@ const PALETTES = [
   ['#ff2020', '#20ff40', '#2050ff', '#ffffff', '#ff20ff'],   // RGB
   ['#00ffa3', '#ff2e88', '#ffe500', '#00b3ff', '#ff7a00'],   // tropical
   ['#ff1f3d', '#ffffff', '#ff6b6b', '#ffffff', '#b00020'],   // rojo y blanco
-  ['#b388ff', '#ff80ab', '#ffffff', '#8c9eff', '#ea80fc']    // morado
+  ['#b388ff', '#ff80ab', '#ffffff', '#8c9eff', '#ea80fc'],   // morado
+  ['#00ff3c', '#7dff00', '#ffffff', '#00ffaa', '#00ff3c'],   // láser verde
+  ['#ff0022', '#ff3355', '#ffffff', '#ff5500', '#ff0022'],   // láser rojo
+  ['#0066ff', '#00ccff', '#ffffff', '#3300ff', '#00ffff'],   // láser azul
+  ['#00ff3c', '#ff0022', '#0066ff', '#ffffff', '#ff00ff']    // láser RGB
 ];
+const PI_ = i => PALETTES[i];
 let PAL = PALETTES[0];
 function drawTunnel(t, beat, pulse, W, H){
   cx.fillStyle = 'rgba(0,0,0,.25)'; cx.fillRect(0, 0, W, H);
@@ -1412,15 +1433,82 @@ function drawDiamonds(t, beat, pulse, W, H){
   }
   cx.globalAlpha = 1; cx.shadowBlur = 0;
 }
-const ANIMS = { corridor: drawCorridor, startunnel: drawStarTunnel, tunnel: drawTunnel, lasers: drawLasers, stars: drawStars,
+// ----- Láseres de discoteca (techno / house) -----
+function haze(W, H, c, a){ const g = cx.createRadialGradient(W / 2, H * .2, 0, W / 2, H * .2, Math.max(W, H) * .8); g.addColorStop(0, c); g.addColorStop(1, 'transparent'); cx.globalAlpha = a; cx.fillStyle = g; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1; }
+function beam(x0, y0, a, len, c, w){
+  const x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len;
+  cx.strokeStyle = c;
+  cx.globalAlpha = .16; cx.lineWidth = w * 7; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1, y1); cx.stroke();
+  cx.globalAlpha = .95; cx.lineWidth = w; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1, y1); cx.stroke();
+}
+function startLaser(){ cx.globalCompositeOperation = 'lighter'; }
+function endLaser(){ cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; }
+// Abanico: un cañón arriba que abre y cierra el abanico al ritmo
+function drawLaserFan(t, beat, pulse, W, H){
+  clear(.5); const len = Math.hypot(W, H) * 1.2, bar = Math.floor(beat / 4);
+  const c = PAL[bar % 2 ? 1 : 0], spread = .25 + .75 * (Math.sin(beat * Math.PI / 4) * .5 + .5), base = Math.PI / 2 + Math.sin(t * 1.1) * .45, n = 14;
+  haze(W, H, c, .08 + pulse * .1); startLaser();
+  for (let i = 0; i < n; i++) beam(W / 2, -4, base + (i / (n - 1) - .5) * spread * 2, len, c, 1.5 + pulse * 2.5);
+  if (Math.floor(beat / 8) % 2){ const c2 = PAL[2]; for (let i = 0; i < n; i++) beam(W / 2, H + 4, -base + (i / (n - 1) - .5) * spread * 1.6, len, c2, 1.2 + pulse * 2); }
+  endLaser();
+}
+// Cono: rayos desde el centro que giran (efecto "túnel de láser")
+function drawLaserCone(t, beat, pulse, W, H){
+  clear(.45); const n = 28, len = Math.hypot(W, H), rot = t * .7 * (Math.floor(beat / 8) % 2 ? -1 : 1), chase = Math.floor(beat * 2) % 2;
+  haze(W, H, PAL[0], .06); startLaser();
+  for (let i = 0; i < n; i++){ if ((i + chase) % 2 && pulse < .5) continue; beam(W / 2, H / 2, rot + i * Math.PI * 2 / n, len, PAL[i % 3], 1.5 + pulse * 3); }
+  endLaser();
+  cx.beginPath(); cx.arc(W / 2, H / 2, 6 + pulse * 14, 0, Math.PI * 2); cx.fillStyle = '#fff'; glow(PAL[0], 40); cx.fill(); cx.shadowBlur = 0;
+}
+// Barrido: "hojas" de láser que suben y bajan cruzándose
+function drawLaserScan(t, beat, pulse, W, H){
+  clear(.5); const len = W * 1.3; startLaser();
+  const y1 = H / 2 + Math.sin(t * 1.6) * H * .42, y2 = H / 2 + Math.sin(t * 1.6 + Math.PI) * H * .42;
+  for (let i = 0; i < 12; i++){ beam(-4, y1, (i / 11 - .5) * .3, len, PAL[0], 1 + pulse * 1.5); beam(W + 4, y2, Math.PI + (i / 11 - .5) * .3, len, PAL[1], 1 + pulse * 1.5); }
+  if (Math.floor(beat / 4) % 2){ const x = W / 2 + Math.sin(t * 2.2) * W * .4; for (let i = 0; i < 18; i++) beam(x, -4, Math.PI / 2 + (i / 17 - .5) * .35, H * 1.2, PAL[2], 1 + pulse); }
+  endLaser();
+}
+// Estroboscópico techno: oscuro, flash blanco en cada golpe y rayos rápidos
+function drawStrobe(t, beat, pulse, W, H){
+  clear(.8); const ph = ((beat % 1) + 1) % 1, b = Math.floor(beat);
+  if (ph < .07){ cx.fillStyle = b % 4 === 0 ? '#ffffff' : PAL[b % 2]; cx.globalAlpha = b % 4 === 0 ? .9 : .35; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1; }
+  startLaser(); const len = Math.hypot(W, H) * 1.2;
+  for (let i = 0; i < 4; i++){ const a = -Math.PI / 2 + Math.sin(t * 3 + i * 1.7) * 1.1; beam(i < 2 ? 0 : W, H, a, len, PAL[i % 2], 2 + pulse * 3); }
+  endLaser();
+  if (b % 8 === 7){ cx.fillStyle = PAL[0]; cx.globalAlpha = pulse * .5; for (let k = 0; k < 6; k++) cx.fillRect(Math.random() * W, 0, W * .05, H); cx.globalAlpha = 1; }
+}
+// Show de 6 cañones: barrido en ola y cada 4 tiempos todos apuntan al centro
+function drawLaserShow(t, beat, pulse, W, H){
+  clear(.5); const n = 6, len = Math.hypot(W, H) * 1.2, conv = Math.floor(beat) % 4 === 0 && pulse > .3;
+  haze(W, H, PAL[1], .07); startLaser();
+  for (let k = 0; k < n; k++){
+    const x = W * (k + .5) / n, c = PAL[k % 2 ? 1 : 0];
+    const a = conv ? Math.atan2(H * .55, W / 2 - x) : Math.PI / 2 + Math.sin(t * 2 + k * .9) * .8;
+    for (let j = -2; j <= 2; j++) beam(x, -4, a + j * .035, len, c, 1.3 + pulse * 2);
+  }
+  endLaser();
+}
+const ANIMS = { laserFan: drawLaserFan, laserCone: drawLaserCone, laserScan: drawLaserScan, strobe: drawStrobe, laserShow: drawLaserShow, corridor: drawCorridor, startunnel: drawStarTunnel, tunnel: drawTunnel, lasers: drawLasers, stars: drawStars,
   eq: drawEq, rings: drawRings, kaleido: drawKaleido, synth: drawSynth, cubes: drawCubes, spiral: drawSpiral, confetti: drawConfetti, waves: drawWaves, diamonds: drawDiamonds };
 const NAMES = Object.keys(ANIMS);
+// Estilos musicales: qué diseños y colores usa cada uno
+const GENRES = {
+  all:    { names: NAMES, pals: PALETTES },
+  techno: { names: ['laserFan', 'laserCone', 'laserScan', 'strobe', 'laserShow', 'lasers', 'corridor'], pals: [7, 8, 9, 10, 3].map(PI_) },
+  house:  { names: ['laserFan', 'laserCone', 'laserShow', 'lasers', 'rings', 'eq', 'tunnel', 'waves'], pals: [0, 6, 2, 10, 7].map(PI_) },
+  edm:    { names: ['laserFan', 'laserCone', 'laserShow', 'strobe', 'startunnel', 'confetti', 'kaleido', 'stars'], pals: [0, 3, 10, 1, 6].map(PI_) },
+  urbano: { names: ['kaleido', 'diamonds', 'spiral', 'rings', 'laserCone', 'confetti', 'eq'], pals: [0, 6, 5, 4].map(PI_) },
+  latino: { names: ['confetti', 'diamonds', 'waves', 'rings', 'eq', 'kaleido', 'spiral'], pals: [4, 1, 0, 5].map(PI_) },
+  retro:  { names: ['synth', 'cubes', 'corridor', 'tunnel', 'stars', 'eq'], pals: [6, 0, 2].map(PI_) }
+};
+const genre = () => GENRES[S.set.bgGenre] || GENRES.all;
 // ----- Motor: cambia de diseño y colores al ritmo (justo en el tiempo fuerte) -----
 window.beatAnchor = window.beatAnchor || 0;
 let curAnim = 'corridor', curSeg = null, flash = 0, beatAcc = 0, lastT = performance.now();
 function switchAnim(){
-  if (S.set.bgAnim === 'auto'){ let n; do { n = NAMES[Math.floor(Math.random() * NAMES.length)]; } while (n === curAnim); curAnim = n; }
-  let p; do { p = PALETTES[Math.floor(Math.random() * PALETTES.length)]; } while (p === PAL);
+  const G = genre();
+  if (S.set.bgAnim === 'auto'){ let n; do { n = G.names[Math.floor(Math.random() * G.names.length)]; } while (n === curAnim && G.names.length > 1); curAnim = n; }
+  let p; do { p = G.pals[Math.floor(Math.random() * G.pals.length)]; } while (p === PAL && G.pals.length > 1);
   PAL = p; flash = 1; rings = []; parts = [];
   cx.fillStyle = '#000'; cx.fillRect(0, 0, cv.width, cv.height);
 }
