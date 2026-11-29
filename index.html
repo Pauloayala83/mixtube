@@ -109,13 +109,25 @@ body.tv #tvUI{display:block}
 #tvBar.hide{opacity:0;pointer-events:none}
 #tvBar .tvrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
 #tvBar .tvrow input{flex:1;min-width:120px;height:30px}
-#tvBar button{padding:7px 10px;font-size:13px}
+#tvBar button{padding:6px 8px;font-size:12px}
 #tvBar .dA{border-color:var(--a)} #tvBar .dB{border-color:var(--b)}
 #tvBar .dA.on{background:var(--a);color:#000} #tvBar .dB.on{background:var(--b);color:#000}
 #tvPin.on{background:var(--warn);color:#000}
 #tvBar .A{color:var(--a);font-weight:800} #tvBar .B{color:var(--b);font-weight:800}
 #tvBar .dj{background:linear-gradient(90deg,var(--a),var(--b));color:#000;border:0;font-weight:800}
 #toast{z-index:200}
+/* Fondo de discoteca (VJ) */
+#bgLayer{position:fixed;inset:0;z-index:102;display:none;background:#000;overflow:hidden}
+body.tv.bgon #bgLayer{display:block}
+#bgLayer canvas,#bgLayer video,#bgLayer .bgyt,#bgLayer iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;display:none}
+#bgLayer[data-t=anim] canvas,#bgLayer[data-t=file] video,#bgLayer[data-t=yt] .bgyt,#bgLayer[data-t=yt] iframe{display:block}
+#bgLayer iframe{pointer-events:none;transform:scale(1.2)}
+body.tv.bgon .deck .screen{inset:auto;right:2vw;top:2vh;width:max(260px,26vw);height:auto;aspect-ratio:16/9;border-radius:12px;box-shadow:0 6px 30px #000c;border:2px solid #fff3}
+body.tv.bgon .deck[data-d=A] .screen{z-index:103} body.tv.bgon .deck[data-d=B] .screen{z-index:104}
+body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:0!important;pointer-events:none}
+#tvBg.on{background:var(--b);color:#000}
+.bgset{display:flex;flex-direction:column;gap:6px}
+.bgset .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;max-width:90vw}
 #toast.show{opacity:1}
 
@@ -212,6 +224,29 @@ body.tv #tvUI{display:block}
         <button id="djBtn">🎤 DJ Paul</button>
         <button id="djRec" title="Graba tu propia voz para el botón DJ Paul (máx. 5 s)">🎙 Grabar voz</button>
       </div>
+      <h3>Pantalla TV</h3>
+      <div class="bgset">
+        <select id="tvShow">
+          <option value="song">🎬 Video de la canción</option>
+          <option value="bg">🪩 Fondo de discoteca</option>
+        </select>
+        <select id="bgType">
+          <option value="anim">✨ Animación incluida</option>
+          <option value="yt">▶ Video de YouTube de fondo</option>
+          <option value="file">📁 Video de mi celular</option>
+        </select>
+        <select id="bgAnim">
+          <option value="auto">Animación: cambia sola</option>
+          <option value="tunnel">Túnel de neón</option>
+          <option value="lasers">Láseres</option>
+          <option value="stars">Estrellas a toda velocidad</option>
+        </select>
+        <div class="row2">
+          <button id="bgYtBtn">▶ Link YouTube</button>
+          <label class="file" style="justify-content:center">📁 Elegir video<input type="file" id="bgFile" accept="video/*"></label>
+        </div>
+        <div class="hint" id="bgInfo"></div>
+      </div>
       <label class="djfx">Efecto voz
         <select id="djFx">
           <option value="full">🔥 Completo (stutter + eco + reverb)</option>
@@ -257,6 +292,7 @@ body.tv #tvUI{display:block}
   </div>
 </section>
 <div id="clipBar"><img alt=""><div class="t"><b>¿Guardar el video copiado?</b><div class="hint" id="clipT"></div></div><button class="go" id="clipYes">Guardar</button><button id="clipNo">✕</button></div>
+<div id="bgLayer" data-t="anim"><canvas id="bgCanvas"></canvas><video id="bgVideo" muted loop playsinline autoplay></video><div class="bgyt" id="bgYt"></div></div>
 <div id="tvUI">
   <div id="tvTap"></div>
   <div id="tvBrand">DJ PAUL</div>
@@ -278,6 +314,7 @@ body.tv #tvUI{display:block}
       <button id="tvToB">Fundir B ⟶</button>
       <button class="dj" id="tvDj">🎤 DJ Paul</button>
       <button class="sx" data-s="horn">📯</button><button class="sx" data-s="boom">💥</button><button class="sx" data-s="riser">🌪</button><button class="sx" data-s="laser">⚡</button>
+      <button id="tvBg" title="Cambiar entre video de la canción y fondo de discoteca">🪩 Fondo</button>
       <button id="tvPin" title="Dejar el panel siempre visible">📌</button>
       <button id="tvExit" title="Salir del modo TV">✕</button>
     </div>
@@ -1085,6 +1122,121 @@ setInterval(() => {
   for (const d of [A, B]){ const b = $('#tvPlay' + d.name), on = d.playing(); b.textContent = d.name + (on ? ' ❚❚' : ' ▶'); b.classList.toggle('on', on); }
   $('#tvAuto').classList.toggle('on', automix);
 }, 300);
+
+/* ---------- Fondo de discoteca (VJ) ---------- */
+S.set.tvShow = S.set.tvShow || 'song'; S.set.bgType = S.set.bgType || 'anim'; S.set.bgAnim = S.set.bgAnim || 'auto';
+const bgLayer = $('#bgLayer'), bgVideo = $('#bgVideo'), cv = $('#bgCanvas'), cx = cv.getContext('2d');
+let bgYT = null, bgYTReady = false, bgFileURL = null;
+function bgInfo(){
+  const t = S.set.bgType;
+  $('#bgInfo').textContent = t === 'yt' ? (S.set.bgYT ? 'Fondo: youtube.com/watch?v=' + S.set.bgYT : 'Toca “Link YouTube” y pega un video de visuales (ej. “VJ loop”)')
+    : t === 'file' ? (S.set.bgFileName ? 'Fondo: ' + S.set.bgFileName : 'Toca “Elegir video” para usar un video de tu celular')
+    : 'Las animaciones laten al ritmo (BPM) de la canción que suena.';
+  $('#bgAnim').hidden = t !== 'anim';
+}
+function renderBg(){
+  const on = S.set.tvShow === 'bg';
+  document.body.classList.toggle('bgon', on);
+  bgLayer.dataset.t = S.set.bgType;
+  $('#tvShow').value = S.set.tvShow; $('#bgType').value = S.set.bgType; $('#bgAnim').value = S.set.bgAnim;
+  $('#tvBg').classList.toggle('on', on);
+  bgInfo();
+  const active = on && document.body.classList.contains('tv');
+  // video de archivo
+  if (active && S.set.bgType === 'file') bgVideo.play().catch(()=>{}); else bgVideo.pause();
+  // video de YouTube
+  if (active && S.set.bgType === 'yt' && S.set.bgYT) startBgYT(); else if (bgYTReady) bgYT.pauseVideo();
+}
+function startBgYT(){
+  if (!window.YT || !YT.Player) return;
+  if (!bgYT){
+    bgYT = new YT.Player($('#bgYt'), { videoId: S.set.bgYT, width: '100%', height: '100%',
+      playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, modestbranding: 1, loop: 1, playlist: S.set.bgYT },
+      events: { onReady: e => { bgYTReady = true; e.target.mute(); e.target.playVideo(); },
+                onStateChange: e => { if (e.data === YT.PlayerState.ENDED){ e.target.seekTo(0); e.target.playVideo(); } } } });
+    return;
+  }
+  if (!bgYTReady) return;
+  const cur = bgYT.getVideoData && bgYT.getVideoData().video_id;
+  if (cur !== S.set.bgYT) bgYT.loadVideoById(S.set.bgYT); else bgYT.playVideo();
+  bgYT.mute();
+}
+async function loadBgFile(){ try{ const blob = await idb.get('bgvideo'); if (blob){ if (bgFileURL) URL.revokeObjectURL(bgFileURL); bgFileURL = URL.createObjectURL(blob); bgVideo.src = bgFileURL; } }catch{} }
+$('#tvShow').onchange = e => { S.set.tvShow = e.target.value; persist(); renderBg(); };
+$('#bgType').onchange = e => { S.set.bgType = e.target.value; persist(); renderBg(); };
+$('#bgAnim').onchange = e => { S.set.bgAnim = e.target.value; persist(); };
+$('#tvBg').onclick = () => { S.set.tvShow = S.set.tvShow === 'bg' ? 'song' : 'bg'; persist(); renderBg(); tvShowBar(); };
+$('#bgYtBtn').onclick = () => {
+  const id = parseYT(prompt('Pega el link del video de fondo (YouTube):') || '')[0];
+  if (!id) return toast('No es un link de YouTube válido');
+  S.set.bgYT = id; S.set.bgType = 'yt'; persist(); renderBg(); toast('✓ Video de fondo guardado');
+};
+$('#bgFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try{ await idb.put('bgvideo', f); }catch{ return toast('No hay espacio para guardar ese video'); }
+  S.set.bgFileName = f.name; S.set.bgType = 'file'; persist(); await loadBgFile(); renderBg(); toast('✓ Video de fondo guardado en el celular');
+};
+loadBgFile();
+// entrar/salir de Modo TV actualiza el fondo
+new MutationObserver(renderBg).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+// --- Animaciones (canvas) ---
+let stars = [];
+function resizeCv(){ cv.width = innerWidth * Math.min(devicePixelRatio, 1.5); cv.height = innerHeight * Math.min(devicePixelRatio, 1.5); }
+addEventListener('resize', resizeCv); resizeCv();
+const NEON = ['#22d3ee', '#f472b6', '#a78bfa', '#facc15', '#4ade80'];
+function drawTunnel(t, beat, pulse, W, H){
+  cx.fillStyle = 'rgba(0,0,0,.25)'; cx.fillRect(0, 0, W, H);
+  const cxm = W / 2 + Math.sin(t * .4) * W * .08, cym = H / 2 + Math.cos(t * .3) * H * .08, sides = 6;
+  for (let i = 0; i < 18; i++){
+    const z = ((i / 18) + (beat * .25) % 1) % 1, r = Math.pow(z, 2.2) * Math.hypot(W, H) * .75;
+    cx.beginPath();
+    for (let k = 0; k <= sides; k++){ const a = k / sides * Math.PI * 2 + t * .3 + i * .05; const px = cxm + Math.cos(a) * r, py = cym + Math.sin(a) * r; k ? cx.lineTo(px, py) : cx.moveTo(px, py); }
+    cx.strokeStyle = NEON[(i + Math.floor(beat)) % NEON.length]; cx.lineWidth = (2 + z * 10) * (1 + pulse); cx.globalAlpha = .3 + z * .7;
+    cx.shadowBlur = 25; cx.shadowColor = cx.strokeStyle; cx.stroke();
+  }
+  cx.globalAlpha = 1; cx.shadowBlur = 0;
+}
+function drawLasers(t, beat, pulse, W, H){
+  cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(0, 0, W, H);
+  const n = 7, bar = Math.floor(beat / 4);
+  cx.globalCompositeOperation = 'lighter';
+  for (const [ox, dir] of [[0, 1], [W, -1], [W / 2, 0]]){
+    for (let i = 0; i < n; i++){
+      const a = -Math.PI / 2 + dir * .3 + Math.sin(t * 1.3 + i * .6 + ox) * .9;
+      const len = Math.hypot(W, H);
+      const g = cx.createLinearGradient(ox, H, ox + Math.cos(a) * len, H + Math.sin(a) * len);
+      const col = NEON[(i + bar) % NEON.length];
+      g.addColorStop(0, col); g.addColorStop(1, 'transparent');
+      cx.strokeStyle = g; cx.lineWidth = 3 + pulse * 6; cx.globalAlpha = .55 + pulse * .45;
+      cx.beginPath(); cx.moveTo(ox, H); cx.lineTo(ox + Math.cos(a) * len, H + Math.sin(a) * len); cx.stroke();
+    }
+  }
+  cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1;
+  if (pulse > .85 && Math.floor(beat) % 4 === 0){ cx.fillStyle = 'rgba(255,255,255,.18)'; cx.fillRect(0, 0, W, H); }  // flash
+}
+function drawStars(t, beat, pulse, W, H){
+  cx.fillStyle = 'rgba(0,0,0,.3)'; cx.fillRect(0, 0, W, H);
+  if (stars.length < 400) for (let i = stars.length; i < 400; i++) stars.push({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random(), c: NEON[i % NEON.length] });
+  const sp = .006 + pulse * .03;
+  for (const s of stars){
+    const pz = s.z; s.z -= sp; if (s.z <= .01){ s.z = 1; s.x = Math.random() * 2 - 1; s.y = Math.random() * 2 - 1; continue; }
+    const k = .5 / s.z, k0 = .5 / pz, x = W / 2 + s.x * W * k, y = H / 2 + s.y * H * k, x0 = W / 2 + s.x * W * k0, y0 = H / 2 + s.y * H * k0;
+    cx.strokeStyle = s.c; cx.lineWidth = (1 - s.z) * 4; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x, y); cx.stroke();
+  }
+}
+const ANIMS = { tunnel: drawTunnel, lasers: drawLasers, stars: drawStars };
+const AUTO_ORDER = ['tunnel', 'lasers', 'stars'];
+(function loop(){
+  requestAnimationFrame(loop);
+  if (!(document.body.classList.contains('tv') && S.set.tvShow === 'bg' && S.set.bgType === 'anim')) return;
+  const W = cv.width, H = cv.height, t = performance.now() / 1000;
+  const d = liveDeck(), bpm = d.playing() ? d.bpm() : 60;
+  const beat = t * bpm / 60, ph = beat % 1, pulse = Math.pow(1 - ph, 3);
+  const name = S.set.bgAnim === 'auto' ? AUTO_ORDER[Math.floor(beat / 32) % AUTO_ORDER.length] : S.set.bgAnim;
+  (ANIMS[name] || drawTunnel)(t, beat, pulse, W, H);
+})();
+renderBg();
 
 /* ---------- Atajos de teclado (computador) ---------- */
 document.addEventListener('keydown', e => {
