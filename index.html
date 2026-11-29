@@ -237,6 +237,8 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
         </select>
         <select id="bgAnim">
           <option value="auto">Animación: cambia sola</option>
+          <option value="corridor">Pasillo LED (rojo/verde/azul)</option>
+          <option value="startunnel">Túnel de estrellas</option>
           <option value="tunnel">Túnel de neón</option>
           <option value="lasers">Láseres</option>
           <option value="stars">Estrellas a toda velocidad</option>
@@ -1225,8 +1227,63 @@ function drawStars(t, beat, pulse, W, H){
     cx.strokeStyle = s.c; cx.lineWidth = (1 - s.z) * 4; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x, y); cx.stroke();
   }
 }
-const ANIMS = { tunnel: drawTunnel, lasers: drawLasers, stars: drawStars };
-const AUTO_ORDER = ['tunnel', 'lasers', 'stars'];
+// Pasillo de paneles LED que avanza (estilo VJ loop), cambia de color cada 8 tiempos
+function drawCorridor(t, beat, pulse, W, H){
+  cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(0, 0, W, H);
+  const col = ['#ff2020', '#20ff40', '#2050ff'][Math.floor(beat / 8) % 3];
+  const mx = W / 2, my = H / 2, N = 16, off = (beat * .5) % 1, depth = 7;
+  // líneas de fuga (rejilla de las paredes)
+  cx.strokeStyle = 'rgba(160,160,170,.18)'; cx.lineWidth = 1;
+  for (let f = -1; f <= 1.001; f += .2){
+    for (const [x0, y0, x1, y1] of [[mx + f * W * .04, my - H * .04, mx + f * W / 2, 0], [mx + f * W * .04, my + H * .04, mx + f * W / 2, H],
+                                    [mx - W * .04, my + f * H * .04, 0, my + f * H / 2], [mx + W * .04, my + f * H * .04, W, my + f * H / 2]]){
+      cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1, y1); cx.stroke(); }
+  }
+  for (let i = N - 1; i >= 0; i--){
+    const z = .12 + ((i + 1 - off) / N) * depth, sc = 1 / z, hw = W / 2 * sc * .55, hh = H / 2 * sc * .55;
+    const a = Math.max(0, Math.min(1, 1.15 - z / depth));
+    if (hw > W * 3) continue;
+    cx.globalAlpha = a;
+    cx.strokeStyle = 'rgba(200,200,210,.35)'; cx.lineWidth = Math.max(1, sc * 1.5);
+    cx.strokeRect(mx - hw, my - hh, hw * 2, hh * 2);
+    if ((i + Math.floor(beat * .5)) % 2 === 0){
+      cx.shadowBlur = 30 * sc * (.6 + pulse); cx.shadowColor = col; cx.fillStyle = col;
+      const bh = hh * .07;
+      cx.fillRect(mx - hw * .55, my - hh + bh * .6, hw * 1.1, bh);       // panel techo
+      cx.fillRect(mx - hw * .55, my + hh - bh * 1.6, hw * 1.1, bh);      // panel piso
+      cx.shadowColor = '#fff'; cx.fillStyle = `rgba(255,255,255,${.6 + pulse * .4})`;
+      const bw = hw * .035;
+      for (const sx of [-1, 1]) for (let k = 0; k < 4; k++)               // segmentos blancos en las paredes
+        cx.fillRect(mx + sx * hw * .93 - bw / 2, my - hh * .5 + k * hh * .27, bw, hh * .2);
+      cx.shadowBlur = 0;
+    }
+  }
+  cx.globalAlpha = 1;
+}
+// Túnel de estrellas rojo y blanco con destellos
+function drawStarTunnel(t, beat, pulse, W, H){
+  cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(0, 0, W, H);
+  const mx = W / 2, my = H / 2, R = Math.hypot(W, H) * .6;
+  for (let i = 0; i < 14; i++){
+    const z = ((i / 14) + beat * .2) % 1, r = Math.pow(z, 2) * R, rot = t * .5 + i * .12;
+    cx.beginPath();
+    for (let k = 0; k <= 10; k++){ const ang = rot + k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? r * .45 : r;
+      const px = mx + Math.cos(ang) * rr, py = my + Math.sin(ang) * rr; k ? cx.lineTo(px, py) : cx.moveTo(px, py); }
+    const red = (i + Math.floor(beat)) % 3 === 0;
+    cx.strokeStyle = red ? '#ff2a2a' : '#ffffff'; cx.lineWidth = (1 + z * 8) * (1 + pulse * .8);
+    cx.globalAlpha = .25 + z * .75; cx.shadowBlur = 20; cx.shadowColor = cx.strokeStyle; cx.stroke();
+  }
+  cx.shadowBlur = 0;
+  if (stars.length < 400) drawStars(t, beat, pulse, W, H);
+  const sp = .01 + pulse * .04;
+  for (const s of stars){ s.z -= sp; if (s.z <= .02){ s.z = 1; s.x = Math.random() * 2 - 1; s.y = Math.random() * 2 - 1; }
+    const k = .5 / s.z, x = mx + s.x * W * k, y = my + s.y * H * k, k0 = .5 / Math.min(1, s.z + sp * 3);
+    cx.strokeStyle = s.c.charCodeAt(1) % 2 ? '#fff' : '#ff3030'; cx.globalAlpha = 1 - s.z; cx.lineWidth = (1 - s.z) * 3;
+    cx.beginPath(); cx.moveTo(mx + s.x * W * k0, my + s.y * H * k0); cx.lineTo(x, y); cx.stroke(); }
+  cx.globalAlpha = 1;
+}
+const ANIMS = { corridor: drawCorridor, startunnel: drawStarTunnel, tunnel: drawTunnel, lasers: drawLasers, stars: drawStars };
+const AUTO_ORDER = ['corridor', 'startunnel', 'tunnel', 'lasers', 'stars'];
 (function loop(){
   requestAnimationFrame(loop);
   if (!(document.body.classList.contains('tv') && S.set.tvShow === 'bg' && S.set.bgType === 'anim')) return;
