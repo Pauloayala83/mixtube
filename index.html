@@ -73,6 +73,10 @@ label.file input{display:none}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0}
 .panel-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .panel-head h2{margin:0 auto 0 0;font-size:16px}
+.folders{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.folders button{white-space:nowrap;padding:6px 10px;font-size:13px;border-radius:20px}
+.folders button.on{background:var(--a);color:#000;border-color:transparent}
+.tag.fd{color:var(--warn);border-color:var(--warn)}
 .list{display:flex;flex-direction:column;gap:6px;max-height:460px;overflow:auto}
 .item{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;background:var(--panel2);border-radius:10px;padding:6px}
 .item img,.item .ph{width:64px;height:36px;object-fit:cover;border-radius:6px;background:#000;display:grid;place-items:center}
@@ -179,7 +183,7 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
 </head>
 <body>
 <header>
-  <div class="logo">Mix<span>Tu</span><b>be</b> <small style="font-size:11px;color:var(--muted);font-weight:400">v21</small></div>
+  <div class="logo">Mix<span>Tu</span><b>be</b> <small style="font-size:11px;color:var(--muted);font-weight:400">v22</small></div>
   <form class="add" id="addForm">
     <input type="text" id="addInput" placeholder="Link de YouTube para guardar en la biblioteca…" autocomplete="off">
     <button type="button" id="pasteBtn" title="Pegar link copiado">📋 Pegar</button>
@@ -267,10 +271,22 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
           <option value="diamonds">Diamantes</option>
         </select>
         <select id="bgEvery">
-          <option value="8">Cambiar cada 8 tiempos (rápido)</option>
-          <option value="16">Cambiar cada 16 tiempos</option>
-          <option value="32">Cambiar cada 32 tiempos (lento)</option>
+          <option value="8">Cambiar cada 8 tiempos (al ritmo)</option>
+          <option value="16">Cambiar cada 16 tiempos (al ritmo)</option>
+          <option value="32">Cambiar cada 32 tiempos (al ritmo)</option>
+          <option value="s5">Cambiar cada 5 segundos</option>
+          <option value="s10">Cambiar cada 10 segundos</option>
+          <option value="s20">Cambiar cada 20 segundos</option>
+          <option value="s30">Cambiar cada 30 segundos</option>
+          <option value="s60">Cambiar cada 1 minuto</option>
         </select>
+        <select id="bgVidEvery">
+          <option value="1">Otro video en cada cambio</option>
+          <option value="2">Otro video cada 2 cambios</option>
+          <option value="4">Otro video cada 4 cambios</option>
+          <option value="8">Otro video cada 8 cambios</option>
+        </select>
+        <div class="hint" id="bgTime" style="color:var(--warn)"></div>
         <div class="row2">
           <button id="bgYtBtn">▶ Link YouTube (video o lista)</button>
           <label class="file" style="justify-content:center">📁 Elegir video<input type="file" id="bgFile" accept="video/*"></label>
@@ -307,6 +323,7 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
       <button id="exportLib">Exportar</button>
       <label class="file">Importar<input type="file" id="importLib" accept="application/json"></label>
     </div>
+    <div class="folders" id="folders"></div>
     <div class="list" id="libList"></div>
     <div class="note"><b>En línea</b>: video de YouTube reproducido con el reproductor oficial (con tu sesión Premium iniciada en el navegador no hay anuncios).<br>
     <b>Offline</b>: tus propios archivos de audio, guardados en este dispositivo. YouTube no permite descargar sus videos fuera de su app, por eso esta app no los descarga.</div>
@@ -393,11 +410,12 @@ const ls = {
 const S = {
   lib: ls.get('mt.lib', []),      // {id,type:'yt'|'file',videoId?,fileKey?,title,added}
   lists: ls.get('mt.lists', []),  // {id,name,ids:[]}
+  folders: ls.get('mt.folders', []), folder: 'all',  // carpetas: nombres; track.folder
   queue: ls.get('mt.queue', []),  // track ids
   set: Object.assign({fade:8, curve:'power'}, ls.get('mt.set', {})),
   view: 'all', q: ''
 };
-const persist = () => { ls.set('mt.lib', S.lib); ls.set('mt.lists', S.lists); ls.set('mt.queue', S.queue); ls.set('mt.set', S.set); };
+const persist = () => { ls.set('mt.folders', S.folders); ls.set('mt.lib', S.lib); ls.set('mt.lists', S.lists); ls.set('mt.queue', S.queue); ls.set('mt.set', S.set); };
 const byId = id => S.lib.find(t => t.id === id);
 
 const idb = (() => {
@@ -896,12 +914,12 @@ function addYT(ids, sharedTitle){
   let n = 0;
   for (const videoId of ids){
     if (S.lib.some(t => t.type === 'yt' && t.videoId === videoId)) continue;
-    const t = { id: uid(), type: 'yt', videoId, title: (ids.length === 1 && sharedTitle) || 'YouTube · ' + videoId, added: Date.now() };
+    const t = { id: uid(), type: 'yt', videoId, title: (ids.length === 1 && sharedTitle) || 'YouTube · ' + videoId, added: Date.now(), folder: curFolder() };
     S.lib.unshift(t); n++; fetchTitle(t);
   }
   persist(); renderLib();
   toast(n ? `✓ ${n} video(s) guardados en la biblioteca` : 'Ya estaba en la biblioteca');
-  if (n){ S.view = 'all'; S.q = ''; $('#search').value = ''; renderLib(); const f = $('#libList .item'); f && f.animate([{background:'#22d3ee55'},{background:'transparent'}],{duration:1500}); }
+  if (n){ S.view = 'all'; if (S.folder !== 'all' && !curFolder()) S.folder = 'all'; S.q = ''; $('#search').value = ''; renderLib(); const f = $('#libList .item'); f && f.animate([{background:'#22d3ee55'},{background:'transparent'}],{duration:1500}); }
 }
 $('#addForm').onsubmit = e => {
   e.preventDefault();
@@ -946,7 +964,7 @@ $('#fileInput').onchange = async e => {
   for (const f of files){
     const key = uid();
     try { await idb.put(key, f); } catch { toast('No hay espacio para guardar ' + f.name); continue; }
-    S.lib.unshift({ id: uid(), type: 'file', fileKey: key, title: f.name.replace(/\.[^.]+$/, ''), size: f.size, added: Date.now() }); n++;
+    S.lib.unshift({ id: uid(), type: 'file', fileKey: key, title: f.name.replace(/\.[^.]+$/, ''), size: f.size, added: Date.now(), folder: curFolder() }); n++;
   }
   e.target.value = ''; persist(); renderLib(); toast(`${n} archivo(s) guardados para usar offline`);
 };
@@ -957,13 +975,15 @@ function takeFromQueue(){
 function viewTracks(){
   let ts = S.lib;
   if (S.view !== 'all'){ const l = S.lists.find(l => l.id === S.view); ts = l ? l.ids.map(byId).filter(Boolean) : []; }
+  else if (S.folder !== 'all') ts = ts.filter(t => (t.folder || '') === S.folder);
   if (S.q){ const q = S.q.toLowerCase(); ts = ts.filter(t => t.title.toLowerCase().includes(q)); }
   return ts;
 }
 function itemHTML(t, acts){
   const img = t.type === 'yt' ? `<img loading="lazy" src="${thumb(t.videoId)}" alt="">` : `<div class="ph">♪</div>`;
   const tag = t.type === 'yt' ? '<span class="tag on">En línea</span>' : '<span class="tag off">Offline</span>';
-  return `<div class="item" data-id="${t.id}">${img}<div style="min-width:0"><div class="t">${esc(t.title)}</div><div class="m">${tag}${esc(t.author || '')}</div></div><div class="acts">${acts}</div></div>`;
+  const fd = t.folder ? `<span class="tag fd">📁 ${esc(t.folder)}</span>` : '';
+  return `<div class="item" data-id="${t.id}">${img}<div style="min-width:0"><div class="t">${esc(t.title)}</div><div class="m">${tag}${fd}${esc(t.author || '')}</div></div><div class="acts">${acts}</div></div>`;
 }
 function renderLists(){
   const sel = $('#listSel');
@@ -972,12 +992,43 @@ function renderLists(){
   if (S.view !== 'all' && !S.lists.some(l => l.id === S.view)) S.view = 'all';
   sel.value = S.view; $('#delList').hidden = S.view === 'all';
 }
+function renderFolders(){
+  const box = $('#folders');
+  if (S.view !== 'all'){ box.hidden = true; return; }
+  box.hidden = false;
+  if (S.folder !== 'all' && S.folder !== '' && !S.folders.includes(S.folder)) S.folder = 'all';
+  const cnt = f => S.lib.filter(t => (t.folder || '') === f).length;
+  const noF = cnt('');
+  box.innerHTML = `<button data-f="all" class="${S.folder === 'all' ? 'on' : ''}">Todas (${S.lib.length})</button>` +
+    S.folders.map(f => `<button data-f="${esc(f)}" class="${S.folder === f ? 'on' : ''}">📁 ${esc(f)} (${cnt(f)})</button>`).join('') +
+    (noF && S.folders.length ? `<button data-f="" class="${S.folder === '' ? 'on' : ''}">Sin carpeta (${noF})</button>` : '') +
+    `<button data-f="+new">＋ Carpeta</button>` +
+    (S.folder !== 'all' && S.folder !== '' ? `<button data-f="+del">🗑 Borrar carpeta</button>` : '');
+}
+$('#folders').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const f = b.dataset.f;
+  if (f === '+new'){
+    const name = (prompt('Nombre de la carpeta nueva (ej: Techno, Cumbia, Para bailar):') || '').trim();
+    if (!name) return;
+    if (!S.folders.includes(name)) S.folders.push(name);
+    S.folder = name; persist(); renderLib(); toast(`Carpeta "${name}" creada. Lo que guardes ahora va a esta carpeta`); return;
+  }
+  if (f === '+del'){
+    const name = S.folder;
+    if (!confirm(`¿Borrar la carpeta "${name}"? Las canciones NO se borran, quedan "Sin carpeta".`)) return;
+    S.lib.forEach(t => { if (t.folder === name) delete t.folder; });
+    S.folders = S.folders.filter(x => x !== name); S.folder = 'all'; persist(); renderLib(); return;
+  }
+  S.folder = f; renderLib();
+};
+const curFolder = () => (S.view === 'all' && S.folder !== 'all' && S.folder !== '') ? S.folder : undefined;
 function renderLib(){
-  renderLists();
+  renderLists(); renderFolders();
   const ts = viewTracks(), list = $('#libList');
   const inList = S.view !== 'all';
   list.innerHTML = ts.length ? ts.map(t => itemHTML(t,
-    `<button class="ba" data-a="A" title="Cargar en deck A">A</button><button class="bb" data-a="B" title="Cargar en deck B">B</button><button data-a="q" title="Añadir a la cola">＋</button>` +
+    `<button class="ba" data-a="A" title="Cargar en deck A">A</button><button class="bb" data-a="B" title="Cargar en deck B">B</button><button data-a="q" title="Añadir a la cola">＋</button><button data-a="f" title="Mover a una carpeta">📁</button>` +
     (S.lists.length && !inList ? `<button data-a="l" title="Añadir a una lista">☰</button>` : '') +
     `<button data-a="x" title="${inList ? 'Quitar de la lista' : 'Eliminar'}">🗑</button>`)).join('')
     : `<div class="none">${S.lib.length ? 'Nada coincide' : 'Tu biblioteca está vacía.<br>Pega un link de YouTube arriba o sube audio para offline.'}</div>`;
@@ -988,6 +1039,19 @@ $('#libList').onclick = async e => {
   const a = b.dataset.a;
   if (a === 'A' || a === 'B') decks[a].load(t, false);
   if (a === 'q'){ S.queue.push(t.id); persist(); renderQueue(); toast('Añadido a la cola'); }
+  if (a === 'f'){
+    const opts = ['0. Sin carpeta', ...S.folders.map((f, i) => `${i + 1}. ${f}`)].join('\n');
+    const ans = (prompt(`Mover "${t.title}" a:\n${opts}\n\nEscribe el número, o un nombre nuevo para crear carpeta:`, S.folders.length ? '1' : '') || '').trim();
+    if (!ans) return;
+    const n = /^\d+$/.test(ans) ? +ans : -1;
+    let name;
+    if (n === 0) name = undefined;
+    else if (n > 0 && S.folders[n - 1]) name = S.folders[n - 1];
+    else if (n === -1){ name = ans; if (!S.folders.includes(name)) S.folders.push(name); }
+    else return toast('Número no válido');
+    if (name) t.folder = name; else delete t.folder;
+    persist(); renderLib(); toast(name ? `Movido a 📁 ${name}` : 'Quitado de la carpeta');
+  }
   if (a === 'l'){
     const names = S.lists.map((l, i) => `${i + 1}. ${l.name}`).join('\n');
     const i = parseInt(prompt('¿A qué lista?\n' + names, '1'), 10) - 1;
@@ -1017,7 +1081,7 @@ $('#shuffleLib').onclick = () => {
   S.queue = shuffle(ts.map(t => t.id)); persist(); renderQueue(); toast(`${ts.length} canciones mezcladas en la cola`);
 };
 $('#exportLib').onclick = () => {
-  const data = { app: 'mixtube', v: 1, lib: S.lib.filter(t => t.type === 'yt'), lists: S.lists };
+  const data = { app: 'mixtube', v: 1, lib: S.lib.filter(t => t.type === 'yt'), lists: S.lists, folders: S.folders };
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   a.download = 'mixtube-biblioteca.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -1029,6 +1093,7 @@ $('#importLib').onchange = async e => {
     const d = JSON.parse(await f.text()); if (d.app !== 'mixtube') throw 0;
     let n = 0;
     for (const t of d.lib || []) if (t.type === 'yt' && !S.lib.some(x => x.id === t.id || (x.type==='yt' && x.videoId === t.videoId))){ S.lib.push(t); n++; }
+    for (const f of d.folders || []) if (!S.folders.includes(f)) S.folders.push(f);
     for (const l of d.lists || []) if (!S.lists.some(x => x.id === l.id)) S.lists.push({ ...l, ids: l.ids.filter(byId) });
     persist(); renderLib(); toast(`Importados ${n} videos`);
   }catch{ toast('Archivo no válido'); }
@@ -1155,7 +1220,7 @@ setInterval(() => {
 
 /* ---------- Fondo de discoteca (VJ) ---------- */
 if (S.set.bgYT && !S.set.bgYTs && !S.set.bgList){ S.set.bgYTs = [S.set.bgYT]; }
-S.set.tvShow = S.set.tvShow || 'song'; S.set.bgEvery = S.set.bgEvery || '16'; S.set.bgGenre = S.set.bgGenre || 'all'; S.set.bgType = S.set.bgType || 'anim'; S.set.bgAnim = S.set.bgAnim || 'auto';
+S.set.tvShow = S.set.tvShow || 'song'; S.set.bgEvery = S.set.bgEvery || '16'; S.set.bgVidEvery = S.set.bgVidEvery || '4'; S.set.bgGenre = S.set.bgGenre || 'all'; S.set.bgType = S.set.bgType || 'anim'; S.set.bgAnim = S.set.bgAnim || 'auto';
 const bgLayer = $('#bgLayer'), bgVideo = $('#bgVideo'), cv = $('#bgCanvas'), cx = cv.getContext('2d');
 let bgYT = null, bgYTReady = false, bgFileURL = null;
 function bgInfo(){
@@ -1163,7 +1228,7 @@ function bgInfo(){
   $('#bgInfo').textContent = t === 'yt' ? (S.set.bgList ? 'Fondo: lista de reproducción de YouTube (aleatoria, cambia al ritmo)' : (S.set.bgYTs && S.set.bgYTs.length) ? `Fondo: ${S.set.bgYTs.length} video(s) de YouTube (cambia al ritmo)` : 'Toca “Link YouTube” y pega un video, varios links o una lista de reproducción')
     : t === 'file' ? (S.set.bgFileName ? 'Fondo: ' + S.set.bgFileName : 'Toca “Elegir video” para usar un video de tu celular')
     : 'Las animaciones laten al ritmo (BPM) de la canción que suena.';
-  $('#bgAnim').hidden = $('#bgGenre').hidden = t !== 'anim'; $('#bgEvery').hidden = !(t === 'yt' || (t === 'anim' && S.set.bgAnim === 'auto'));
+  $('#bgAnim').hidden = $('#bgGenre').hidden = t !== 'anim'; $('#bgEvery').hidden = !(t === 'yt' || (t === 'anim' && S.set.bgAnim === 'auto')); $('#bgVidEvery').hidden = t !== 'yt'; $('#bgTime').hidden = $('#bgEvery').hidden;
 }
 function renderBg(){
   const on = S.set.tvShow === 'bg';
@@ -1220,7 +1285,7 @@ function bgYTNext(){
   if (!bgYTReady) return;
   bgChanges++;
   const l = bgYT.getPlaylist && bgYT.getPlaylist();
-  if (l && l.length > 1 && bgChanges % 4 === 0){ bgPendingSeek = true; bgYT.nextVideo(); }
+  if (l && l.length > 1 && bgChanges % (+S.set.bgVidEvery || 4) === 0){ bgPendingSeek = true; bgYT.nextVideo(); }
   else bgSeekRandom();
 }
 async function loadBgFile(){ try{ const blob = await idb.get('bgvideo'); if (blob){ if (bgFileURL) URL.revokeObjectURL(bgFileURL); bgFileURL = URL.createObjectURL(blob); bgVideo.src = bgFileURL; } }catch{} }
@@ -1230,7 +1295,9 @@ $('#bgAnim').onchange = e => { S.set.bgAnim = e.target.value; persist(); bgInfo(
 $('#bgEvery').value = S.set.bgEvery;
 $('#bgGenre').value = S.set.bgGenre;
 $('#bgGenre').onchange = e => { S.set.bgGenre = e.target.value; if (e.target.value === 'techno' && S.set.bgEvery === '16') { S.set.bgEvery = '8'; $('#bgEvery').value = '8'; } persist(); switchAnim(); };
-$('#bgEvery').onchange = e => { S.set.bgEvery = e.target.value; persist(); };
+$('#bgEvery').onchange = e => { S.set.bgEvery = e.target.value; persist(); bgTimeInfo(); };
+$('#bgVidEvery').value = S.set.bgVidEvery;
+$('#bgVidEvery').onchange = e => { S.set.bgVidEvery = e.target.value; persist(); bgTimeInfo(); };
 $('#tvBg').onclick = () => { S.set.tvShow = S.set.tvShow === 'bg' ? 'song' : 'bg'; persist(); renderBg(); tvShowBar(); };
 $('#bgYtBtn').onclick = () => {
   const txt = prompt('Pega el link de una LISTA de reproducción, de un video, o varios links separados por espacio:') || '';
@@ -1538,6 +1605,19 @@ const GENRES = {
   retro:  { names: ['synth', 'cubes', 'corridor', 'tunnel', 'stars', 'eq'], pals: [6, 0, 2].map(PI_) }
 };
 const genre = () => GENRES[S.set.bgGenre] || GENRES.all;
+// Duración de cada cambio, en segundos (para mostrarla y para el modo por segundos)
+function curBpm(){ const d = liveDeck(); return d.playing() ? d.bpm() : (d.track && d.track.bpm ? d.bpm() : 120); }
+function changeSecs(){ const v = S.set.bgEvery || '16'; return v[0] === 's' ? +v.slice(1) : (+v) * 60 / curBpm(); }
+function segOf(beat, now){ const v = S.set.bgEvery || '16'; return v[0] === 's' ? Math.floor(now / 1000 / +v.slice(1)) : Math.floor(beat / +v); }
+let nextChangeAt = 0;
+function bgTimeInfo(){
+  const el = $('#bgTime'); if (!el) return;
+  const secs = changeSecs(), v = S.set.bgEvery || '16';
+  let txt = v[0] === 's' ? `⏱ Cambia cada ${secs} s` : `⏱ Cambia cada ≈ ${secs.toFixed(1)} s (a ${Math.round(curBpm())} BPM)`;
+  if (S.set.bgType === 'yt') txt += ` · otro video cada ≈ ${Math.round(secs * (+S.set.bgVidEvery || 4))} s`;
+  el.textContent = txt;
+}
+setInterval(bgTimeInfo, 1000);
 // ----- Motor: cambia de diseño y colores al ritmo (justo en el tiempo fuerte) -----
 window.beatAnchor = window.beatAnchor || 0;
 let curAnim = 'corridor', curSeg = null, flash = 0, beatAcc = 0, lastT = performance.now();
@@ -1555,7 +1635,7 @@ function switchAnim(){
   if (S.set.bgType === 'yt'){
     const d = liveDeck(), bpm = d.playing() ? d.bpm() : 60;
     const beat = window.beatAnchor ? ((now - window.beatAnchor) / 1000) * bpm / 60 : (beatAcc += dt * bpm / 60);
-    const seg = Math.floor(beat / (+S.set.bgEvery || 16));
+    const seg = segOf(beat, now);
     if (seg !== curSeg){ if (curSeg !== null) bgYTNext(); curSeg = seg; }
     return;
   }
@@ -1565,7 +1645,7 @@ function switchAnim(){
   // tiempo musical: alineado al último TAP (si mediste los BPM) o libre
   const beat = window.beatAnchor ? ((now - window.beatAnchor) / 1000) * bpm / 60 : (beatAcc += dt * bpm / 60);
   const ph = ((beat % 1) + 1) % 1, pulse = Math.pow(1 - ph, 3);
-  const seg = Math.floor(beat / (+S.set.bgEvery || 16));
+  const seg = segOf(beat, now);
   if (seg !== curSeg){ if (curSeg !== null) switchAnim(); curSeg = seg; }
   const name = S.set.bgAnim === 'auto' ? curAnim : S.set.bgAnim;
   (ANIMS[name] || drawTunnel)(t, beat, pulse, W, H);
