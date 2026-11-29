@@ -183,7 +183,7 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
 </head>
 <body>
 <header>
-  <div class="logo">Mix<span>Tu</span><b>be</b> <small style="font-size:11px;color:var(--muted);font-weight:400">v22</small></div>
+  <div class="logo">Mix<span>Tu</span><b>be</b> <small style="font-size:11px;color:var(--muted);font-weight:400">v23</small></div>
   <form class="add" id="addForm">
     <input type="text" id="addInput" placeholder="Link de YouTube para guardar en la biblioteca…" autocomplete="off">
     <button type="button" id="pasteBtn" title="Pegar link copiado">📋 Pegar</button>
@@ -240,12 +240,14 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
           <option value="file">📁 Video de mi celular</option>
         </select>
         <select id="bgGenre">
+          <option value="auto">🤖 Estilo: Automático (según carpeta o nombre)</option>
           <option value="all">🎵 Estilo: Todos</option>
           <option value="techno">🟢 Estilo: Techno (láseres y estrobo)</option>
           <option value="house">🔵 Estilo: House (láseres y ondas)</option>
           <option value="edm">⚡ Estilo: EDM / Electrónica</option>
           <option value="urbano">🔥 Estilo: Reggaetón / Urbano</option>
           <option value="latino">🌴 Estilo: Cumbia / Latino</option>
+          <option value="ranchera">🤠 Estilo: Ranchera / Norteño</option>
           <option value="retro">🕹 Estilo: Retro 80s / 90s</option>
         </select>
         <select id="bgAnim">
@@ -577,7 +579,7 @@ class Deck {
     $('.src', this.el).textContent = this.track ? (this.track.type === 'yt' ? 'En línea' : 'Offline') : '';
   }
   /* --- Efectos --- */
-  bpm(){ return ((this.track && this.track.bpm) || 120) * this.rate; }
+  bpm(){ return ((this.track && this.track.bpm) || styleBpm(this.track)) * this.rate; }
   beat(){ return 60 / this.bpm(); }
   tap(){
     if (!this.track) return toast(`Deck ${this.name} está vacío`);
@@ -992,6 +994,32 @@ function renderLists(){
   if (S.view !== 'all' && !S.lists.some(l => l.id === S.view)) S.view = 'all';
   sel.value = S.view; $('#delList').hidden = S.view === 'all';
 }
+/* ---------- Estilo musical: por carpeta o por nombre ---------- */
+function genreLabels(){ return { auto: '🤖 Automático (por nombre)', all: '🎵 Todos', techno: '🟢 Techno', house: '🔵 House', edm: '⚡ EDM / Electrónica', urbano: '🔥 Reggaetón / Urbano', latino: '🌴 Cumbia / Latino', ranchera: '🤠 Ranchera / Norteño', retro: '🕹 Retro 80s / 90s' }; }
+function normTxt(x){ return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function guessGenre(text){
+  const t = normTxt(text);
+  const K = [
+    ['ranchera', ['ranchera', 'norten', 'corrido', 'mariachi', 'huapango', 'los charros de lumaco', 'charros de lumaco', 'hermanos bustos', 'llaneros de la frontera', 'reales del valle', 'los vasquez', 'vicente fernandez', 'pedro infante', 'antonio aguilar', 'tigres del norte', 'ramon ayala', 'cuatitos cantu', 'alegres de teran', 'cumbia ranchera']],
+    ['latino', ['cumbia', 'santa feria', 'zumbale primo', 'tommy rey', 'sonora palacios', 'sonora malecon', 'la sonora', 'chico trujillo', 'garras de amor', 'amerikan sound', 'villa carino', 'juana fe', 'viking', 'noche de brujas', 'explosion de iquique', 'merengue', 'salsa', 'bachata', 'cuarteto', 'sonora dinamita', 'los mirlos', 'grupo 5', 'agua marina']],
+    ['urbano', ['reggaeton', 'regueton', 'trap', 'dembow', 'perreo', 'bad bunny', 'daddy yankee', 'karol g', 'j balvin', 'ozuna', 'anuel', 'feid', 'young cister', 'pailita', 'marcianeke', 'cris mj', 'jere klein', 'rauw alejandro', 'myke towers']],
+    ['techno', ['techno', 'tecno', 'hard techno', 'trance', 'psytrance', 'hardstyle', 'defqon', 'charlotte de witte', 'amelie lens', 'boris brejcha', 'adam beyer', 'carl cox']],
+    ['house', ['house', 'tech house', 'deep house', 'fisher', 'chris lake', 'purple disco']],
+    ['edm', ['edm', 'electro', 'dubstep', 'big room', 'martin garrix', 'david guetta', 'avicii', 'tiesto', 'alok', 'calvin harris', 'tomorrowland', 'ultra music', 'skrillex', 'hardwell']],
+    ['retro', ['80s', '90s', 'ochenta', 'noventa', 'retro', 'disco', 'synthwave', 'eurodance', 'italo', 'flashdance', 'footloose']]
+  ];
+  for (const [g, words] of K) if (words.some(w => new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(t))) return g;
+  return null;
+}
+// estilo de una canción: 1) estilo de su carpeta, 2) adivinado por título/canal, 3) Todos
+function genreOf(track){
+  if (!track) return 'all';
+  const fs = S.set.folderStyle || {};
+  if (track.folder && fs[track.folder] && fs[track.folder] !== 'auto') return fs[track.folder];
+  return guessGenre((track.title || '') + ' ' + (track.author || '') + ' ' + (track.folder || '')) || 'all';
+}
+// velocidad típica de cada estilo (se usa si no mediste con TAP)
+function styleBpm(track){ return ({ techno: 130, house: 124, edm: 128, urbano: 95, latino: 105, ranchera: 115, retro: 120 })[genreOf(track)] || 120; }
 function renderFolders(){
   const box = $('#folders');
   if (S.view !== 'all'){ box.hidden = true; return; }
@@ -1003,15 +1031,24 @@ function renderFolders(){
     S.folders.map(f => `<button data-f="${esc(f)}" class="${S.folder === f ? 'on' : ''}">📁 ${esc(f)} (${cnt(f)})</button>`).join('') +
     (noF && S.folders.length ? `<button data-f="" class="${S.folder === '' ? 'on' : ''}">Sin carpeta (${noF})</button>` : '') +
     `<button data-f="+new">＋ Carpeta</button>` +
-    (S.folder !== 'all' && S.folder !== '' ? `<button data-f="+del">🗑 Borrar carpeta</button>` : '');
+    (S.folder !== 'all' && S.folder !== '' ? `<button data-f="+del">🗑 Borrar carpeta</button>` +
+      `<select id="fStyle" title="Fondo de discoteca para esta carpeta">` + Object.entries(genreLabels()).filter(([k]) => k !== 'all').map(([k, v]) => `<option value="${k}">Fondo: ${k === 'auto' ? '🤖 Automático' : v}</option>`).join('') + `</select>` : '');
+  const fsel = $('#fStyle'); if (fsel) fsel.value = (S.set.folderStyle || {})[S.folder] || 'auto';
 }
+$('#folders').onchange = e => {
+  if (e.target.id !== 'fStyle') return;
+  S.set.folderStyle = S.set.folderStyle || {}; S.set.folderStyle[S.folder] = e.target.value; persist();
+  toast(`Carpeta "${S.folder}": fondo ${genreLabels()[e.target.value] || ''}`);
+};
 $('#folders').onclick = e => {
+  if (e.target.tagName === 'SELECT') return;
   const b = e.target.closest('button'); if (!b) return;
   const f = b.dataset.f;
   if (f === '+new'){
     const name = (prompt('Nombre de la carpeta nueva (ej: Techno, Cumbia, Para bailar):') || '').trim();
     if (!name) return;
     if (!S.folders.includes(name)) S.folders.push(name);
+    const gg = guessGenre(name); if (gg){ S.set.folderStyle = S.set.folderStyle || {}; S.set.folderStyle[name] = gg; }
     S.folder = name; persist(); renderLib(); toast(`Carpeta "${name}" creada. Lo que guardes ahora va a esta carpeta`); return;
   }
   if (f === '+del'){
@@ -1220,7 +1257,7 @@ setInterval(() => {
 
 /* ---------- Fondo de discoteca (VJ) ---------- */
 if (S.set.bgYT && !S.set.bgYTs && !S.set.bgList){ S.set.bgYTs = [S.set.bgYT]; }
-S.set.tvShow = S.set.tvShow || 'song'; S.set.bgEvery = S.set.bgEvery || '16'; S.set.bgVidEvery = S.set.bgVidEvery || '4'; S.set.bgGenre = S.set.bgGenre || 'all'; S.set.bgType = S.set.bgType || 'anim'; S.set.bgAnim = S.set.bgAnim || 'auto';
+S.set.tvShow = S.set.tvShow || 'song'; S.set.bgEvery = S.set.bgEvery || '16'; S.set.bgVidEvery = S.set.bgVidEvery || '4'; if (!S.set.genreV2){ S.set.genreV2 = 1; S.set.bgGenre = 'auto'; } S.set.bgType = S.set.bgType || 'anim'; S.set.bgAnim = S.set.bgAnim || 'auto';
 const bgLayer = $('#bgLayer'), bgVideo = $('#bgVideo'), cv = $('#bgCanvas'), cx = cv.getContext('2d');
 let bgYT = null, bgYTReady = false, bgFileURL = null;
 function bgInfo(){
@@ -1332,7 +1369,9 @@ const PALETTES = [
   ['#00ff3c', '#7dff00', '#ffffff', '#00ffaa', '#00ff3c'],   // láser verde
   ['#ff0022', '#ff3355', '#ffffff', '#ff5500', '#ff0022'],   // láser rojo
   ['#0066ff', '#00ccff', '#ffffff', '#3300ff', '#00ffff'],   // láser azul
-  ['#00ff3c', '#ff0022', '#0066ff', '#ffffff', '#ff00ff']    // láser RGB
+  ['#00ff3c', '#ff0022', '#0066ff', '#ffffff', '#ff00ff'],   // láser RGB
+  ['#ffcc00', '#ff3300', '#00a650', '#ffffff', '#c8102e'],   // ranchera (dorado, rojo, verde)
+  ['#0039a6', '#ffffff', '#d52b1e', '#ffffff', '#0039a6']    // tricolor chileno
 ];
 const PI_ = i => PALETTES[i];
 let PAL = PALETTES[0];
@@ -1601,12 +1640,15 @@ const GENRES = {
   house:  { names: ['laserFan', 'laserCone', 'laserShow', 'lasers', 'rings', 'eq', 'tunnel', 'waves'], pals: [0, 6, 2, 10, 7].map(PI_) },
   edm:    { names: ['laserFan', 'laserCone', 'laserShow', 'strobe', 'startunnel', 'confetti', 'kaleido', 'stars'], pals: [0, 3, 10, 1, 6].map(PI_) },
   urbano: { names: ['kaleido', 'diamonds', 'spiral', 'rings', 'laserCone', 'confetti', 'eq'], pals: [0, 6, 5, 4].map(PI_) },
-  latino: { names: ['confetti', 'diamonds', 'waves', 'rings', 'eq', 'kaleido', 'spiral'], pals: [4, 1, 0, 5].map(PI_) },
+  latino: { names: ['confetti', 'diamonds', 'rings', 'eq', 'kaleido', 'spiral', 'startunnel', 'laserCone', 'waves'], pals: [4, 1, 0, 5, 12].map(PI_) },
+  ranchera: { names: ['confetti', 'rings', 'diamonds', 'eq', 'kaleido', 'startunnel', 'spiral', 'laserFan'], pals: [11, 12, 1, 5].map(PI_) },
   retro:  { names: ['synth', 'cubes', 'corridor', 'tunnel', 'stars', 'eq'], pals: [6, 0, 2].map(PI_) }
 };
-const genre = () => GENRES[S.set.bgGenre] || GENRES.all;
+// estilo que se usa ahora: el elegido, o (en Automático) el de la canción que suena
+const effGenre = () => S.set.bgGenre === 'auto' ? genreOf(liveDeck().track) : (S.set.bgGenre || 'all');
+const genre = () => GENRES[effGenre()] || GENRES.all;
 // Duración de cada cambio, en segundos (para mostrarla y para el modo por segundos)
-function curBpm(){ const d = liveDeck(); return d.playing() ? d.bpm() : (d.track && d.track.bpm ? d.bpm() : 120); }
+function curBpm(){ const d = liveDeck(); return d.track ? d.bpm() : 120; }
 function changeSecs(){ const v = S.set.bgEvery || '16'; return v[0] === 's' ? +v.slice(1) : (+v) * 60 / curBpm(); }
 function segOf(beat, now){ const v = S.set.bgEvery || '16'; return v[0] === 's' ? Math.floor(now / 1000 / +v.slice(1)) : Math.floor(beat / +v); }
 let nextChangeAt = 0;
@@ -1615,11 +1657,13 @@ function bgTimeInfo(){
   const secs = changeSecs(), v = S.set.bgEvery || '16';
   let txt = v[0] === 's' ? `⏱ Cambia cada ${secs} s` : `⏱ Cambia cada ≈ ${secs.toFixed(1)} s (a ${Math.round(curBpm())} BPM)`;
   if (S.set.bgType === 'yt') txt += ` · otro video cada ≈ ${Math.round(secs * (+S.set.bgVidEvery || 4))} s`;
+  if (S.set.bgType === 'anim'){ const d = liveDeck(); txt += ` · Estilo ahora: ${(genreLabels()[effGenre()] || '').replace(/^\S+ /, '')}` + (S.set.bgGenre === 'auto' && d.track ? (d.track.folder && (S.set.folderStyle || {})[d.track.folder] && S.set.folderStyle[d.track.folder] !== 'auto' ? ' (por carpeta)' : ' (por nombre)') : ''); }
   el.textContent = txt;
 }
 setInterval(bgTimeInfo, 1000);
 // ----- Motor: cambia de diseño y colores al ritmo (justo en el tiempo fuerte) -----
 window.beatAnchor = window.beatAnchor || 0;
+let lastGenre = null, genrePending = false, lastWholeBeat = 0;
 let curAnim = 'corridor', curSeg = null, flash = 0, beatAcc = 0, lastT = performance.now();
 function switchAnim(){
   const G = genre();
@@ -1645,6 +1689,10 @@ function switchAnim(){
   // tiempo musical: alineado al último TAP (si mediste los BPM) o libre
   const beat = window.beatAnchor ? ((now - window.beatAnchor) / 1000) * bpm / 60 : (beatAcc += dt * bpm / 60);
   const ph = ((beat % 1) + 1) % 1, pulse = Math.pow(1 - ph, 3);
+  const g = effGenre();
+  if (g !== lastGenre){ if (lastGenre !== null) genrePending = true; lastGenre = g; }
+  if (genrePending && Math.floor(beat) !== lastWholeBeat){ genrePending = false; switchAnim(); }   // cambia en el siguiente golpe
+  lastWholeBeat = Math.floor(beat);
   const seg = segOf(beat, now);
   if (seg !== curSeg){ if (curSeg !== null) switchAnim(); curSeg = seg; }
   const name = S.set.bgAnim === 'auto' ? curAnim : S.set.bgAnim;
