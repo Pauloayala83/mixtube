@@ -236,12 +236,26 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
           <option value="file">📁 Video de mi celular</option>
         </select>
         <select id="bgAnim">
-          <option value="auto">Animación: cambia sola</option>
-          <option value="corridor">Pasillo LED (rojo/verde/azul)</option>
+          <option value="auto">🔀 Cambia sola al ritmo (todas)</option>
+          <option value="corridor">Pasillo LED</option>
           <option value="startunnel">Túnel de estrellas</option>
           <option value="tunnel">Túnel de neón</option>
           <option value="lasers">Láseres</option>
-          <option value="stars">Estrellas a toda velocidad</option>
+          <option value="stars">Velocidad luz</option>
+          <option value="eq">Ecualizador</option>
+          <option value="rings">Ondas al golpe</option>
+          <option value="kaleido">Caleidoscopio</option>
+          <option value="synth">Retro 80s (sol y rejilla)</option>
+          <option value="cubes">Cubos 3D</option>
+          <option value="spiral">Espiral hipnótica</option>
+          <option value="confetti">Explosión de confeti</option>
+          <option value="waves">Ondas de sonido</option>
+          <option value="diamonds">Diamantes</option>
+        </select>
+        <select id="bgEvery">
+          <option value="8">Cambiar cada 8 tiempos (rápido)</option>
+          <option value="16">Cambiar cada 16 tiempos</option>
+          <option value="32">Cambiar cada 32 tiempos (lento)</option>
         </select>
         <div class="row2">
           <button id="bgYtBtn">▶ Link YouTube</button>
@@ -538,7 +552,7 @@ class Deck {
     const now = performance.now(), b = $('.tap', this.el);
     b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 90);
     if (this.taps.length && now - this.taps[this.taps.length - 1] > 2000) this.taps = [];
-    this.taps.push(now); if (this.taps.length > 8) this.taps.shift();
+    this.taps.push(now); if (this.taps.length > 8) this.taps.shift(); window.beatAnchor = now;
     if (this.taps.length >= 4){
       const iv = (this.taps[this.taps.length - 1] - this.taps[0]) / (this.taps.length - 1);
       this.track.bpm = Math.round(60000 / iv / this.rate * 10) / 10; persist();
@@ -1126,7 +1140,7 @@ setInterval(() => {
 }, 300);
 
 /* ---------- Fondo de discoteca (VJ) ---------- */
-S.set.tvShow = S.set.tvShow || 'song'; S.set.bgType = S.set.bgType || 'anim'; S.set.bgAnim = S.set.bgAnim || 'auto';
+S.set.tvShow = S.set.tvShow || 'song'; S.set.bgEvery = S.set.bgEvery || '16'; S.set.bgType = S.set.bgType || 'anim'; S.set.bgAnim = S.set.bgAnim || 'auto';
 const bgLayer = $('#bgLayer'), bgVideo = $('#bgVideo'), cv = $('#bgCanvas'), cx = cv.getContext('2d');
 let bgYT = null, bgYTReady = false, bgFileURL = null;
 function bgInfo(){
@@ -1134,7 +1148,7 @@ function bgInfo(){
   $('#bgInfo').textContent = t === 'yt' ? (S.set.bgYT ? 'Fondo: youtube.com/watch?v=' + S.set.bgYT : 'Toca “Link YouTube” y pega un video de visuales (ej. “VJ loop”)')
     : t === 'file' ? (S.set.bgFileName ? 'Fondo: ' + S.set.bgFileName : 'Toca “Elegir video” para usar un video de tu celular')
     : 'Las animaciones laten al ritmo (BPM) de la canción que suena.';
-  $('#bgAnim').hidden = t !== 'anim';
+  $('#bgAnim').hidden = t !== 'anim'; $('#bgEvery').hidden = t !== 'anim' || S.set.bgAnim !== 'auto';
 }
 function renderBg(){
   const on = S.set.tvShow === 'bg';
@@ -1166,7 +1180,9 @@ function startBgYT(){
 async function loadBgFile(){ try{ const blob = await idb.get('bgvideo'); if (blob){ if (bgFileURL) URL.revokeObjectURL(bgFileURL); bgFileURL = URL.createObjectURL(blob); bgVideo.src = bgFileURL; } }catch{} }
 $('#tvShow').onchange = e => { S.set.tvShow = e.target.value; persist(); renderBg(); };
 $('#bgType').onchange = e => { S.set.bgType = e.target.value; persist(); renderBg(); };
-$('#bgAnim').onchange = e => { S.set.bgAnim = e.target.value; persist(); };
+$('#bgAnim').onchange = e => { S.set.bgAnim = e.target.value; persist(); bgInfo(); };
+$('#bgEvery').value = S.set.bgEvery;
+$('#bgEvery').onchange = e => { S.set.bgEvery = e.target.value; persist(); };
 $('#tvBg').onclick = () => { S.set.tvShow = S.set.tvShow === 'bg' ? 'song' : 'bg'; persist(); renderBg(); tvShowBar(); };
 $('#bgYtBtn').onclick = () => {
   const id = parseYT(prompt('Pega el link del video de fondo (YouTube):') || '')[0];
@@ -1186,7 +1202,16 @@ new MutationObserver(renderBg).observe(document.body, { attributes: true, attrib
 let stars = [];
 function resizeCv(){ cv.width = innerWidth * Math.min(devicePixelRatio, 1.5); cv.height = innerHeight * Math.min(devicePixelRatio, 1.5); }
 addEventListener('resize', resizeCv); resizeCv();
-const NEON = ['#22d3ee', '#f472b6', '#a78bfa', '#facc15', '#4ade80'];
+const PALETTES = [
+  ['#22d3ee', '#f472b6', '#a78bfa', '#facc15', '#4ade80'],   // neón
+  ['#ff2a00', '#ff8c00', '#ffd000', '#ff0055', '#ffffff'],   // fuego
+  ['#00e5ff', '#2979ff', '#ffffff', '#7c4dff', '#18ffff'],   // hielo
+  ['#ff2020', '#20ff40', '#2050ff', '#ffffff', '#ff20ff'],   // RGB
+  ['#00ffa3', '#ff2e88', '#ffe500', '#00b3ff', '#ff7a00'],   // tropical
+  ['#ff1f3d', '#ffffff', '#ff6b6b', '#ffffff', '#b00020'],   // rojo y blanco
+  ['#b388ff', '#ff80ab', '#ffffff', '#8c9eff', '#ea80fc']    // morado
+];
+let PAL = PALETTES[0];
 function drawTunnel(t, beat, pulse, W, H){
   cx.fillStyle = 'rgba(0,0,0,.25)'; cx.fillRect(0, 0, W, H);
   const cxm = W / 2 + Math.sin(t * .4) * W * .08, cym = H / 2 + Math.cos(t * .3) * H * .08, sides = 6;
@@ -1194,7 +1219,7 @@ function drawTunnel(t, beat, pulse, W, H){
     const z = ((i / 18) + (beat * .25) % 1) % 1, r = Math.pow(z, 2.2) * Math.hypot(W, H) * .75;
     cx.beginPath();
     for (let k = 0; k <= sides; k++){ const a = k / sides * Math.PI * 2 + t * .3 + i * .05; const px = cxm + Math.cos(a) * r, py = cym + Math.sin(a) * r; k ? cx.lineTo(px, py) : cx.moveTo(px, py); }
-    cx.strokeStyle = NEON[(i + Math.floor(beat)) % NEON.length]; cx.lineWidth = (2 + z * 10) * (1 + pulse); cx.globalAlpha = .3 + z * .7;
+    cx.strokeStyle = PAL[(i + Math.floor(beat)) % PAL.length]; cx.lineWidth = (2 + z * 10) * (1 + pulse); cx.globalAlpha = .3 + z * .7;
     cx.shadowBlur = 25; cx.shadowColor = cx.strokeStyle; cx.stroke();
   }
   cx.globalAlpha = 1; cx.shadowBlur = 0;
@@ -1208,7 +1233,7 @@ function drawLasers(t, beat, pulse, W, H){
       const a = -Math.PI / 2 + dir * .3 + Math.sin(t * 1.3 + i * .6 + ox) * .9;
       const len = Math.hypot(W, H);
       const g = cx.createLinearGradient(ox, H, ox + Math.cos(a) * len, H + Math.sin(a) * len);
-      const col = NEON[(i + bar) % NEON.length];
+      const col = PAL[(i + bar) % PAL.length];
       g.addColorStop(0, col); g.addColorStop(1, 'transparent');
       cx.strokeStyle = g; cx.lineWidth = 3 + pulse * 6; cx.globalAlpha = .55 + pulse * .45;
       cx.beginPath(); cx.moveTo(ox, H); cx.lineTo(ox + Math.cos(a) * len, H + Math.sin(a) * len); cx.stroke();
@@ -1219,18 +1244,18 @@ function drawLasers(t, beat, pulse, W, H){
 }
 function drawStars(t, beat, pulse, W, H){
   cx.fillStyle = 'rgba(0,0,0,.3)'; cx.fillRect(0, 0, W, H);
-  if (stars.length < 400) for (let i = stars.length; i < 400; i++) stars.push({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random(), c: NEON[i % NEON.length] });
+  if (stars.length < 400) for (let i = stars.length; i < 400; i++) stars.push({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random(), c: i });
   const sp = .006 + pulse * .03;
   for (const s of stars){
     const pz = s.z; s.z -= sp; if (s.z <= .01){ s.z = 1; s.x = Math.random() * 2 - 1; s.y = Math.random() * 2 - 1; continue; }
     const k = .5 / s.z, k0 = .5 / pz, x = W / 2 + s.x * W * k, y = H / 2 + s.y * H * k, x0 = W / 2 + s.x * W * k0, y0 = H / 2 + s.y * H * k0;
-    cx.strokeStyle = s.c; cx.lineWidth = (1 - s.z) * 4; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x, y); cx.stroke();
+    cx.strokeStyle = PAL[s.c % PAL.length]; cx.lineWidth = (1 - s.z) * 4; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x, y); cx.stroke();
   }
 }
 // Pasillo de paneles LED que avanza (estilo VJ loop), cambia de color cada 8 tiempos
 function drawCorridor(t, beat, pulse, W, H){
   cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(0, 0, W, H);
-  const col = ['#ff2020', '#20ff40', '#2050ff'][Math.floor(beat / 8) % 3];
+  const col = PAL[Math.floor(beat / 8) % 3];
   const mx = W / 2, my = H / 2, N = 16, off = (beat * .5) % 1, depth = 7;
   // líneas de fuga (rejilla de las paredes)
   cx.strokeStyle = 'rgba(160,160,170,.18)'; cx.lineWidth = 1;
@@ -1270,7 +1295,7 @@ function drawStarTunnel(t, beat, pulse, W, H){
     for (let k = 0; k <= 10; k++){ const ang = rot + k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? r * .45 : r;
       const px = mx + Math.cos(ang) * rr, py = my + Math.sin(ang) * rr; k ? cx.lineTo(px, py) : cx.moveTo(px, py); }
     const red = (i + Math.floor(beat)) % 3 === 0;
-    cx.strokeStyle = red ? '#ff2a2a' : '#ffffff'; cx.lineWidth = (1 + z * 8) * (1 + pulse * .8);
+    cx.strokeStyle = red ? PAL[0] : '#ffffff'; cx.lineWidth = (1 + z * 8) * (1 + pulse * .8);
     cx.globalAlpha = .25 + z * .75; cx.shadowBlur = 20; cx.shadowColor = cx.strokeStyle; cx.stroke();
   }
   cx.shadowBlur = 0;
@@ -1278,20 +1303,141 @@ function drawStarTunnel(t, beat, pulse, W, H){
   const sp = .01 + pulse * .04;
   for (const s of stars){ s.z -= sp; if (s.z <= .02){ s.z = 1; s.x = Math.random() * 2 - 1; s.y = Math.random() * 2 - 1; }
     const k = .5 / s.z, x = mx + s.x * W * k, y = my + s.y * H * k, k0 = .5 / Math.min(1, s.z + sp * 3);
-    cx.strokeStyle = s.c.charCodeAt(1) % 2 ? '#fff' : '#ff3030'; cx.globalAlpha = 1 - s.z; cx.lineWidth = (1 - s.z) * 3;
+    cx.strokeStyle = s.c % 2 ? '#fff' : PAL[0]; cx.globalAlpha = 1 - s.z; cx.lineWidth = (1 - s.z) * 3;
     cx.beginPath(); cx.moveTo(mx + s.x * W * k0, my + s.y * H * k0); cx.lineTo(x, y); cx.stroke(); }
   cx.globalAlpha = 1;
 }
-const ANIMS = { corridor: drawCorridor, startunnel: drawStarTunnel, tunnel: drawTunnel, lasers: drawLasers, stars: drawStars };
-const AUTO_ORDER = ['corridor', 'startunnel', 'tunnel', 'lasers', 'stars'];
+// ----- Más diseños -----
+const clear = a => { cx.fillStyle = `rgba(0,0,0,${a})`; cx.fillRect(0, 0, cv.width, cv.height); };
+const glow = (c, b = 20) => { cx.shadowColor = c; cx.shadowBlur = b; };
+function drawEq(t, beat, pulse, W, H){
+  clear(.35); const n = 36, bw = W / n, my = H / 2;
+  for (let i = 0; i < n; i++){
+    const d = Math.abs(i - n / 2 + .5) / (n / 2);
+    const h = (Math.sin(i * .7 + t * 4) * .5 + .5) * (Math.sin(i * 1.9 - t * 2.3) * .3 + .7) * (1 - d * .5) * H * .42 * (.45 + pulse * .55);
+    const c = PAL[i % PAL.length]; cx.fillStyle = c; glow(c, 25);
+    for (let k = 0; k < h; k += H * .022){ cx.fillRect(i * bw + 2, my - k - H * .016, bw - 4, H * .016); cx.fillRect(i * bw + 2, my + k, bw - 4, H * .016); }
+  }
+  cx.shadowBlur = 0;
+}
+let rings = [], lastB = -1;
+function drawRings(t, beat, pulse, W, H){
+  clear(.18); const b = Math.floor(beat);
+  if (b !== lastB){ lastB = b; rings.push({ r: 0, c: PAL[((b % PAL.length) + PAL.length) % PAL.length], w: 6 + (b % 4 === 0 ? 14 : 0) }); }
+  const R = Math.hypot(W, H) / 2;
+  rings = rings.filter(g => g.r < R);
+  for (const g of rings){ g.r += R * .018; cx.beginPath(); cx.arc(W / 2, H / 2, g.r, 0, Math.PI * 2); cx.strokeStyle = g.c; cx.lineWidth = g.w * (1 - g.r / R) + 1; glow(g.c, 30); cx.stroke(); }
+  cx.beginPath(); cx.arc(W / 2, H / 2, H * (.05 + pulse * .08), 0, Math.PI * 2); cx.fillStyle = '#fff'; glow(PAL[0], 50); cx.fill(); cx.shadowBlur = 0;
+}
+function drawKaleido(t, beat, pulse, W, H){
+  clear(.2); const N = 10, R = Math.hypot(W, H) * .55;
+  cx.save(); cx.translate(W / 2, H / 2); cx.rotate(t * .25);
+  for (let k = 0; k < N; k++){
+    cx.save(); cx.rotate(k * Math.PI * 2 / N); if (k % 2) cx.scale(1, -1);
+    for (let j = 0; j < 5; j++){
+      const rr = ((j / 5 + beat * .125) % 1) * R, sz = 10 + rr * .12 * (1 + pulse);
+      cx.beginPath(); cx.moveTo(rr, 0); cx.lineTo(rr + sz, sz * .6); cx.lineTo(rr + sz * .3, sz * 1.4); cx.closePath();
+      const c = PAL[(j + k) % PAL.length]; cx.strokeStyle = c; cx.lineWidth = 3; glow(c, 18); cx.stroke();
+    }
+    cx.restore();
+  }
+  cx.restore(); cx.shadowBlur = 0;
+}
+function drawSynth(t, beat, pulse, W, H){
+  const hz = H * .58, g = cx.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#05010f'); g.addColorStop(1, '#2a0538');
+  cx.fillStyle = g; cx.fillRect(0, 0, W, hz); cx.fillStyle = '#05010f'; cx.fillRect(0, hz, W, H - hz);
+  const sr = H * (.22 + pulse * .02), sg = cx.createLinearGradient(0, hz - sr * 1.3, 0, hz); sg.addColorStop(0, PAL[3]); sg.addColorStop(1, PAL[1]);
+  cx.save(); cx.beginPath(); cx.arc(W / 2, hz, sr, Math.PI, 0); cx.closePath(); cx.clip();
+  cx.fillStyle = sg; cx.fillRect(W / 2 - sr, hz - sr, sr * 2, sr);
+  cx.fillStyle = '#2a0538'; for (let i = 0; i < 6; i++){ const y = hz - i * sr * .15 - 4; cx.fillRect(W / 2 - sr, y, sr * 2, 2 + (6 - i) * 1.5); }
+  cx.restore();
+  cx.strokeStyle = PAL[0]; cx.lineWidth = 2; glow(PAL[0], 15);
+  for (let i = -14; i <= 14; i++){ cx.beginPath(); cx.moveTo(W / 2 + i * W * .01, hz); cx.lineTo(W / 2 + i * W * .16, H); cx.stroke(); }
+  const off = (beat * .5) % 1;
+  for (let i = 0; i < 14; i++){ const z = (i + off) / 14, y = hz + Math.pow(z, 2.2) * (H - hz); cx.globalAlpha = z; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
+  cx.globalAlpha = 1; cx.shadowBlur = 0;
+}
+const CUBE = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+const EDGES = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+function cube(x, y, size, ax, ay, c){
+  const pts = CUBE.map(([a, b, d]) => {
+    let X = a * Math.cos(ay) - d * Math.sin(ay), Z = a * Math.sin(ay) + d * Math.cos(ay);
+    const Y = b * Math.cos(ax) - Z * Math.sin(ax); Z = b * Math.sin(ax) + Z * Math.cos(ax);
+    const k = 3 / (Z + 4); return [x + X * size * k, y + Y * size * k]; });
+  cx.strokeStyle = c; cx.lineWidth = 3; glow(c, 20); cx.beginPath();
+  for (const [i, j] of EDGES){ cx.moveTo(pts[i][0], pts[i][1]); cx.lineTo(pts[j][0], pts[j][1]); }
+  cx.stroke();
+}
+function drawCubes(t, beat, pulse, W, H){
+  clear(.3); cube(W / 2, H / 2, H * .28 * (1 + pulse * .25), t * .7, t * .9, PAL[0]);
+  for (let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2 + t * .4;
+    cube(W / 2 + Math.cos(a) * W * .36, H / 2 + Math.sin(a) * H * .36, H * .08 * (1 + pulse * .5), t * 1.3 + i, t + i, PAL[(i % (PAL.length - 1)) + 1]); }
+  cx.shadowBlur = 0;
+}
+function drawSpiral(t, beat, pulse, W, H){
+  clear(.25); const arms = 6, R = Math.hypot(W, H) * .6;
+  for (let a = 0; a < arms; a++){
+    cx.beginPath();
+    for (let r = 0; r < R; r += 6){ const ang = r * .012 + t * 1.8 + a * Math.PI * 2 / arms, x = W / 2 + Math.cos(ang) * r, y = H / 2 + Math.sin(ang) * r; r ? cx.lineTo(x, y) : cx.moveTo(x, y); }
+    const c = PAL[a % PAL.length]; cx.strokeStyle = c; cx.lineWidth = 4 + pulse * 10; glow(c, 20); cx.stroke();
+  }
+  cx.shadowBlur = 0;
+}
+let parts = [], lastPB = -1;
+function drawConfetti(t, beat, pulse, W, H){
+  clear(.22); const b = Math.floor(beat);
+  if (b !== lastPB){ lastPB = b; const n = b % 4 === 0 ? 120 : 45, ox = W * (.2 + Math.random() * .6), oy = H * (.25 + Math.random() * .4);
+    for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, v = (2 + Math.random() * 9) * H / 500;
+      parts.push({ x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, c: PAL[i % PAL.length], l: 1, s: 3 + Math.random() * 6 }); } }
+  parts = parts.filter(q => q.l > 0);
+  for (const q of parts){ q.x += q.vx; q.y += q.vy; q.vy += H / 4000; q.l -= .012; cx.globalAlpha = q.l; cx.fillStyle = q.c; glow(q.c, 10); cx.fillRect(q.x, q.y, q.s, q.s); }
+  cx.globalAlpha = 1; cx.shadowBlur = 0;
+}
+function drawWaves(t, beat, pulse, W, H){
+  clear(.3); const n = 7;
+  for (let i = 0; i < n; i++){
+    const y0 = H * (i + 1) / (n + 1), amp = H * .07 * (.4 + pulse * .9) * (1 + Math.sin(t + i) * .3), c = PAL[i % PAL.length];
+    cx.beginPath(); for (let x = 0; x <= W; x += 8){ const y = y0 + Math.sin(x * .012 + t * 3 + i) * amp * Math.sin(x / W * Math.PI); x ? cx.lineTo(x, y) : cx.moveTo(x, y); }
+    cx.strokeStyle = c; cx.lineWidth = 3; glow(c, 18); cx.stroke();
+  }
+  cx.shadowBlur = 0;
+}
+function drawDiamonds(t, beat, pulse, W, H){
+  clear(.4); const step = H / 6;
+  for (let y = step / 2; y < H + step; y += step) for (let x = step / 2; x < W + step; x += step){
+    const d = Math.hypot(x - W / 2, y - H / 2) / H, v = Math.sin(d * 8 - beat * Math.PI) * .5 + .5, sz = step * .45 * (.25 + v * .75) * (1 + pulse * .2);
+    const c = PAL[((Math.floor(d * 6 + beat) % PAL.length) + PAL.length) % PAL.length];
+    cx.beginPath(); cx.moveTo(x, y - sz); cx.lineTo(x + sz, y); cx.lineTo(x, y + sz); cx.lineTo(x - sz, y); cx.closePath();
+    cx.fillStyle = c; cx.globalAlpha = .3 + v * .7; glow(c, 15); cx.fill();
+  }
+  cx.globalAlpha = 1; cx.shadowBlur = 0;
+}
+const ANIMS = { corridor: drawCorridor, startunnel: drawStarTunnel, tunnel: drawTunnel, lasers: drawLasers, stars: drawStars,
+  eq: drawEq, rings: drawRings, kaleido: drawKaleido, synth: drawSynth, cubes: drawCubes, spiral: drawSpiral, confetti: drawConfetti, waves: drawWaves, diamonds: drawDiamonds };
+const NAMES = Object.keys(ANIMS);
+// ----- Motor: cambia de diseño y colores al ritmo (justo en el tiempo fuerte) -----
+window.beatAnchor = window.beatAnchor || 0;
+let curAnim = 'corridor', curSeg = null, flash = 0, beatAcc = 0, lastT = performance.now();
+function switchAnim(){
+  if (S.set.bgAnim === 'auto'){ let n; do { n = NAMES[Math.floor(Math.random() * NAMES.length)]; } while (n === curAnim); curAnim = n; }
+  let p; do { p = PALETTES[Math.floor(Math.random() * PALETTES.length)]; } while (p === PAL);
+  PAL = p; flash = 1; rings = []; parts = [];
+  cx.fillStyle = '#000'; cx.fillRect(0, 0, cv.width, cv.height);
+}
 (function loop(){
   requestAnimationFrame(loop);
+  const now = performance.now(), dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
   if (!(document.body.classList.contains('tv') && S.set.tvShow === 'bg' && S.set.bgType === 'anim')) return;
-  const W = cv.width, H = cv.height, t = performance.now() / 1000;
+  const W = cv.width, H = cv.height, t = now / 1000;
   const d = liveDeck(), bpm = d.playing() ? d.bpm() : 60;
-  const beat = t * bpm / 60, ph = beat % 1, pulse = Math.pow(1 - ph, 3);
-  const name = S.set.bgAnim === 'auto' ? AUTO_ORDER[Math.floor(beat / 32) % AUTO_ORDER.length] : S.set.bgAnim;
+  // tiempo musical: alineado al último TAP (si mediste los BPM) o libre
+  const beat = window.beatAnchor ? ((now - window.beatAnchor) / 1000) * bpm / 60 : (beatAcc += dt * bpm / 60);
+  const ph = ((beat % 1) + 1) % 1, pulse = Math.pow(1 - ph, 3);
+  const seg = Math.floor(beat / (+S.set.bgEvery || 16));
+  if (seg !== curSeg){ if (curSeg !== null) switchAnim(); curSeg = seg; }
+  const name = S.set.bgAnim === 'auto' ? curAnim : S.set.bgAnim;
   (ANIMS[name] || drawTunnel)(t, beat, pulse, W, H);
+  if (flash > 0){ cx.fillStyle = `rgba(255,255,255,${flash * .6})`; cx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 3); }
 })();
 renderBg();
 
