@@ -213,6 +213,23 @@ details.fold summary::-webkit-details-marker{display:none}
 .pkGo{font-weight:800;border:0;color:#000}
 .pkSheet[data-d=A] .pkGo{background:var(--a)} .pkSheet[data-d=B] .pkGo{background:var(--b)}
 .tag.q{color:var(--warn);border-color:var(--warn)} .tag.dA{color:var(--a);border-color:var(--a)} .tag.dB{color:var(--b);border-color:var(--b)}
+.pkTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pkTabs button{font-size:13px;padding:8px 4px;font-weight:700}
+.pkTabs button.on{background:var(--text);color:#000;border-color:transparent}
+.pkPane{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.pkPane[hidden]{display:none}
+.pkPane .list{flex:1;min-height:0;max-height:none}
+.pkMsg{font-size:13px;color:var(--muted)} .pkMsg:empty{display:none}
+.pkMsg.warn{color:#fde68a;background:#3a2e0b;border:1px solid #6b5412;border-radius:10px;padding:8px}
+.pkMsg.err{color:#fecaca;background:#3a0f12;border:1px solid #7f1d1d;border-radius:10px;padding:8px}
+.pkMsg button{margin-top:6px}
+.tag.bad{color:#fecaca;border-color:#ef4444;background:#3a0f12} .tag.dur{color:var(--muted)} .tag.lib{color:var(--ok);border-color:var(--ok)}
+.item.bad{opacity:.75}
+.glHead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.glHead b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.connect{display:flex;flex-direction:column;gap:8px;align-items:flex-start;font-size:13px;color:#c9ced8;background:#12151b;border:1px solid var(--line);border-radius:12px;padding:12px}
+.connect p{margin:0}
+.gbtn{background:#fff;color:#1f1f1f;border:0;font-weight:700;padding:10px 14px}
 #tabs,#nowBar{display:none}
 body.tv #tabs,body.tv #nowBar,body.tv #picker{display:none!important}
 
@@ -269,7 +286,7 @@ body.tv #tabs,body.tv #nowBar,body.tv #picker{display:none!important}
 </head>
 <body>
 <header>
-  <div class="logo">Mix<span>Tu</span><b>be</b> <small style="font-size:11px;color:var(--muted);font-weight:400">v24</small></div>
+  <div class="logo">Mix<span>Tu</span><b>be</b> <small style="font-size:11px;color:var(--muted);font-weight:400">v25</small></div>
   <form class="add" id="addForm">
     <input type="text" id="addInput" placeholder="Link de YouTube para guardar en la biblioteca…" autocomplete="off">
     <button type="button" id="pasteBtn" title="Pegar link copiado">📋 Pegar</button>
@@ -419,7 +436,7 @@ body.tv #tabs,body.tv #nowBar,body.tv #picker{display:none!important}
       <b>Exportar biblioteca</b> descarga un archivo con tus videos de YouTube, carpetas, listas y estilos de carpeta. No incluye los audios offline, la cola, la voz grabada ni los ajustes.
       <b>Importar biblioteca</b> agrega ese archivo a lo que ya tienes, sin borrar nada (sirve para pasarla a otro equipo).</p>
     </div>
-    <div class="note"><b>En línea</b>: video de YouTube reproducido con el reproductor oficial (con tu sesión Premium iniciada en el navegador no hay anuncios).<br>
+    <div class="note"><b>En línea</b>: el video se reproduce con el reproductor oficial de YouTube. Si tienes YouTube Premium y tu sesión iniciada en youtube.com en este navegador, normalmente no verás anuncios, pero MixTube no puede garantizarlo; algunos videos tampoco permiten reproducirse fuera de YouTube.<br>
     <b>Offline</b>: tus propios archivos de audio, guardados en este dispositivo. YouTube no permite descargar sus videos fuera de su app, por eso esta app no los descarga.</div>
   </div>
   <div class="panel">
@@ -464,11 +481,30 @@ body.tv #tabs,body.tv #nowBar,body.tv #picker{display:none!important}
 <div id="picker" hidden>
   <div class="pkBack" id="pkBack"></div>
   <div class="pkSheet" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
-    <div class="pkHead"><h2 id="pkTitle">Cargar canción en <span>A</span></h2><button id="pkClose">Cancelar</button></div>
-    <input type="search" id="pkSearch" placeholder="Buscar por título o artista…" autocomplete="off">
-    <form class="pkLink" id="pkLinkForm"><input type="text" id="pkLink" placeholder="…o pega un enlace de YouTube" autocomplete="off"><button type="button" id="pkPaste" title="Pegar enlace copiado">📋</button><button type="submit">Usar enlace</button></form>
-    <div class="folders" id="pkFolders"></div>
-    <div class="list" id="pkList"></div>
+    <div class="pkHead"><h2 id="pkTitle">Preparar en <span>A</span></h2><button id="pkClose">Cancelar</button></div>
+    <div class="pkTabs" role="tablist">
+      <button data-pt="lib" role="tab">📚 Mi biblioteca</button>
+      <button data-pt="yt" role="tab">🔎 Buscar en YouTube</button>
+      <button data-pt="gl" role="tab">▶ Mis listas de YouTube</button>
+    </div>
+    <div class="pkPane" data-pane="lib">
+      <input type="search" id="pkSearch" placeholder="Buscar en tu biblioteca por título o artista…" autocomplete="off">
+      <form class="pkLink" id="pkLinkForm"><input type="text" id="pkLink" placeholder="…o pega un enlace de YouTube" autocomplete="off"><button type="button" id="pkPaste" title="Pegar enlace copiado">📋</button><button type="submit">Usar enlace</button></form>
+      <div class="folders" id="pkFolders"></div>
+      <div class="list" id="pkList"></div>
+    </div>
+    <div class="pkPane" data-pane="yt" hidden>
+      <form class="pkLink" id="ytForm"><input type="search" id="ytQ" placeholder="Canción, artista o nombre del video" autocomplete="off" enterkeyhint="search"><button type="submit" class="pkGo">Buscar</button></form>
+      <div class="pkMsg" id="ytMsg"></div>
+      <div class="list" id="ytList"></div>
+      <button id="ytMore" hidden>Ver más resultados</button>
+    </div>
+    <div class="pkPane" data-pane="gl" hidden>
+      <div id="glBar"></div>
+      <div class="pkMsg" id="glMsg"></div>
+      <div class="list" id="glList"></div>
+      <button id="glMore" hidden>Ver más listas</button>
+    </div>
   </div>
 </div>
 <div id="nowBar"></div>
@@ -479,7 +515,7 @@ body.tv #tabs,body.tv #nowBar,body.tv #picker{display:none!important}
   <div class="deck-head"><span class="badge"></span><span class="st free">LIBRE</span><div class="title">Sin pista</div><span class="src"></span><button class="chg" title="Elegir otra canción para este deck">🎵 Cambiar</button></div>
   <div class="screen"><div class="yt"></div><div class="cover">♪</div>
     <div class="empty"><button class="pick">Elegir canción</button><span class="hint">De tu biblioteca o pegando un enlace de YouTube</span></div>
-    <div class="errbox" hidden><b class="em">No se pudo cargar</b><span class="hint">La otra canción sigue sonando.</span><div class="row"><button class="retry">↻ Reintentar</button><button class="skip">⏭ Saltar</button></div></div>
+    <div class="errbox" hidden><b class="em">No se pudo cargar</b><span class="hint">La otra canción sigue sonando.</span><div class="row"><button class="retry">↻ Reintentar</button><button class="alt">🔎 Buscar otra versión</button><button class="skip">⏭ Saltar</button></div></div>
   </div>
   <div>
     <input type="range" class="seek" min="0" max="1000" value="0" aria-label="Posición">
@@ -503,6 +539,7 @@ body.tv #tabs,body.tv #nowBar,body.tv #picker{display:none!important}
   <div class="knob"><span>Tempo</span><input type="range" class="rate" min="-4" max="4" value="0" step="1"><output class="rateOut">1.00×</output></div>
 </template>
 
+<script src="config.js"></script>
 <script>
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -521,11 +558,35 @@ const S = {
   lists: ls.get('mt.lists', []),  // {id,name,ids:[]}
   folders: ls.get('mt.folders', []), folder: 'all',  // carpetas: nombres; track.folder
   queue: ls.get('mt.queue', []),  // track ids
+  extra: ls.get('mt.extra', []),  // pistas de YouTube encoladas/cargadas sin guardarlas en la biblioteca
   set: Object.assign({fade:8, curve:'power'}, ls.get('mt.set', {})),
   view: 'all', q: ''
 };
-const persist = () => { ls.set('mt.folders', S.folders); ls.set('mt.lib', S.lib); ls.set('mt.lists', S.lists); ls.set('mt.queue', S.queue); ls.set('mt.set', S.set); };
-const byId = id => S.lib.find(t => t.id === id);
+const persist = () => { ls.set('mt.extra', S.extra); ls.set('mt.folders', S.folders); ls.set('mt.lib', S.lib); ls.set('mt.lists', S.lists); ls.set('mt.queue', S.queue); ls.set('mt.set', S.set); };
+const byId = id => S.lib.find(t => t.id === id) || S.extra.find(t => t.id === id);
+// pista de YouTube a partir de un resultado: reutiliza la de la biblioteca (o una ya usada) si existe
+function ytTrack(v){
+  let t = S.lib.find(x => x.type === 'yt' && x.videoId === v.videoId) || S.extra.find(x => x.videoId === v.videoId);
+  if (!t){ t = { id: uid(), type: 'yt', videoId: v.videoId, title: v.title || 'YouTube · ' + v.videoId, author: v.channel || '', added: Date.now() }; S.extra.push(t); persist(); }
+  return t;
+}
+// guarda en la biblioteca (y en una carpeta) una pista que venía de una búsqueda o lista
+function saveToLib(t, folder){
+  const k = S.extra.indexOf(t);
+  if (k >= 0){ S.extra.splice(k, 1); S.lib.unshift(t); }
+  if (folder){ t.folder = folder; if (!S.folders.includes(folder)) S.folders.push(folder); } else if (folder === null) delete t.folder;
+  persist(); renderLib();
+}
+// elige carpeta con el mismo diálogo de siempre. Devuelve nombre, null (sin carpeta) o undefined (cancelado)
+function chooseFolder(title){
+  const opts = ['0. Sin carpeta', ...S.folders.map((f, i) => `${i + 1}. ${f}`)].join('\n');
+  const ans = (prompt(`Guardar "${title}" en:\n${opts}\n\nEscribe el número, o un nombre nuevo para crear carpeta:`, S.folders.length ? '1' : '') || '').trim();
+  if (!ans) return undefined;
+  const n = /^\d+$/.test(ans) ? +ans : -1;
+  if (n === 0) return null;
+  if (n > 0) return S.folders[n - 1] || (toast('Número no válido'), undefined);
+  return ans;
+}
 
 const idb = (() => {
   let p;
@@ -584,6 +645,7 @@ class Deck {
     $('.chg', e).onclick = () => openPicker(this);
     $('.retry', e).onclick = () => retryDeck(this);
     $('.skip', e).onclick = () => skipDeck(this);
+    $('.alt', e).onclick = () => openPicker(this, { tab: 'yt', q: altQuery(this.track), run: true });
     const seek = $('.seek', e);
     seek.addEventListener('input', () => { this.dragging = true; $('.cur', e).textContent = fmt(seek.value / 1000 * this.duration()); });
     seek.addEventListener('change', () => { this.seek(seek.value / 1000 * this.duration()); this.dragging = false; });
@@ -931,7 +993,7 @@ function queueHead(skipFailed = true, exceptId){
 }
 async function loadIntoDeck(deck, track, { autoplay = false, ask = true, fromQueue } = {}){
   if (!track) return false;
-  if (ask && deck.track && deckState(deck) !== 'done'){
+  if (ask && deck.track && !['done', 'err'].includes(deckState(deck))){
     if (deck.track.id === track.id && deck.status === 'ready'){ toast(`«${track.title}» ya está preparada en ${deck.name}`); return true; }
     const msg = deck.playing()
       ? `El deck ${deck.name} está sonando «${deck.track.title}».\n¿Detenerla y cargar «${track.title}»?`
@@ -1016,7 +1078,7 @@ $('#nowBar').onclick = e => {
 };
 
 /* ---------- Selector de canciones (desde A, B o la cola) ---------- */
-const PK = { target: null, folder: 'all', q: '' };
+const PK = { target: null, folder: 'all', q: '', tab: 'lib' };
 let pkPushed = false;
 const isPhone = () => matchMedia('(max-width:700px)').matches;
 function placePicker(){
@@ -1029,17 +1091,28 @@ function placePicker(){
   }
   $('#picker').style.setProperty('--pkTop', Math.round(top) + 'px');
 }
-function openPicker(target){
+function openPicker(target, opt = {}){
   PK.target = target; PK.q = '';
+  if (opt.tab) PK.tab = opt.tab;
   if (PK.folder !== 'all' && PK.folder !== '' && !S.folders.includes(PK.folder)) PK.folder = 'all';
   const isQ = target === 'Q';
   $('#picker .pkSheet').dataset.d = isQ ? 'Q' : target.name;
-  $('#pkTitle').innerHTML = isQ ? 'Añadir canción a la <span>cola</span>' : `Cargar canción en <span>${target.name}</span>`;
+  $('#pkTitle').innerHTML = isQ ? 'Añadir a la <span>cola</span>' : `Preparar en <span>${target.name}</span>`;
   $('#pkSearch').value = ''; $('#pkLink').value = '';
-  placePicker(); $('#picker').hidden = false; renderPicker();
+  if (opt.q !== undefined) $('#ytQ').value = opt.q;
+  placePicker(); $('#picker').hidden = false; setPkTab(PK.tab);
   if (!pkPushed){ history.pushState({ picker: 1 }, ''); pkPushed = true; }
-  if (!isPhone()) $('#pkSearch').focus();
+  if (opt.run && opt.q) ytSearch(opt.q);
+  else if (!isPhone()) (PK.tab === 'yt' ? $('#ytQ') : PK.tab === 'lib' ? $('#pkSearch') : $('#pkClose')).focus();
 }
+const goLabel = () => PK.target === 'Q' ? '＋ Añadir a la cola' : `Preparar en ${PK.target.name}`;
+function setPkTab(t){
+  PK.tab = t;
+  document.querySelectorAll('.pkTabs button').forEach(b => b.classList.toggle('on', b.dataset.pt === t));
+  document.querySelectorAll('.pkPane').forEach(p => p.hidden = p.dataset.pane !== t);
+  renderPicker(); renderYT(); renderGL();
+}
+$('.pkTabs').onclick = e => { const b = e.target.closest('button'); if (b) setPkTab(b.dataset.pt); };
 function closePicker(fromPop){
   if ($('#picker').hidden) return;
   $('#picker').hidden = true;
@@ -1056,7 +1129,7 @@ function renderPicker(){
   let ts = S.lib;
   if (PK.folder !== 'all') ts = ts.filter(t => (t.folder || '') === PK.folder);
   if (PK.q){ const q = normTxt(PK.q); ts = ts.filter(t => normTxt(t.title + ' ' + (t.author || '')).includes(q)); }
-  const isQ = PK.target === 'Q', go = isQ ? '＋ Cola' : `Cargar en ${PK.target.name}`;
+  const isQ = PK.target === 'Q', go = goLabel();
   const tags = t => (S.queue.includes(t.id) ? '<span class="tag q">EN COLA</span>' : '') +
     [A, B].filter(d => d.track && d.track.id === t.id).map(d => `<span class="tag d${d.name}">EN ${d.name}</span>`).join('');
   $('#pkList').innerHTML = ts.length ? ts.map(t => itemHTML(t, `<button class="pkGo">${go}</button>`, tags(t))).join('')
@@ -1065,7 +1138,12 @@ function renderPicker(){
 async function pickTrack(t){
   const tgt = PK.target; closePicker();
   if (tgt === 'Q'){ S.queue.push(t.id); persist(); renderQueue(); toast(`En cola: «${t.title}»`); return; }
-  if (await loadIntoDeck(tgt, t, { autoplay: false })) toast(`«${t.title}» lista en ${tgt.name} (en pausa)`);
+  // si el deck tenía una pista de la cola que falló, el reemplazo ocupa su lugar
+  const failedId = deckState(tgt) === 'err' && tgt.fromQueue && tgt.track ? tgt.track.id : null;
+  if (await loadIntoDeck(tgt, t, { autoplay: false })){
+    if (failedId && failedId !== t.id){ const i = S.queue.indexOf(failedId); if (i >= 0){ S.queue.splice(i, 1); persist(); renderQueue(); } }
+    toast(`«${t.title}» preparada en ${tgt.name} (en pausa)`);
+  }
 }
 function pkUseLink(txt){
   const id = parseYT(txt || '')[0];
@@ -1086,6 +1164,217 @@ $('#pkPaste').onclick = async () => {
   catch{ toast('Mantén presionado el campo y elige “Pegar”'); $('#pkLink').focus(); }
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#picker').hidden) closePicker(); });
+
+/* ---------- YouTube Data API v3: búsqueda y listas del usuario ---------- */
+// config.js define la clave de la API (pública, restringida por referente) y el ID de cliente OAuth.
+// El token de acceso de Google vive solo en memoria (GL.token): nunca se guarda en el navegador ni en el repositorio.
+const CFG = window.MIXTUBE_CONFIG || {};
+const YT_API = 'https://www.googleapis.com/youtube/v3/';
+const decodeHtml = x => { const d = document.createElement('textarea'); d.innerHTML = x || ''; return d.value; };
+const userRegion = (() => { for (const l of navigator.languages || [navigator.language || '']){ const m = /-([A-Z]{2})$/i.exec(l || ''); if (m) return m[1].toUpperCase(); } return ''; })();
+const altQuery = t => !t ? '' : /^YouTube · /.test(t.title) ? '' : (t.title + (t.author && !normTxt(t.title).includes(normTxt(t.author)) ? ' ' + t.author : ''));
+async function ytGet(path, params, token){
+  const url = new URL(YT_API + path);
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
+  if (!token) url.searchParams.set('key', CFG.youtubeApiKey);
+  let r, j = null;
+  try{ r = await fetch(url, token ? { headers: { Authorization: 'Bearer ' + token } } : {}); }
+  catch{ const e = new Error('red'); e.net = true; throw e; }
+  try{ j = await r.json(); }catch{}
+  if (!r.ok){ const er = (j && j.error) || {}; const e = new Error(er.message || 'error'); e.status = r.status;
+    e.reason = ((er.errors && er.errors[0] && er.errors[0].reason) || '') + ' ' + (er.status || '') + ' ' + JSON.stringify(er.details || ''); throw e; }
+  return j;
+}
+function apiErrMsg(e){
+  const r = e.reason || '';
+  if (e.net) return 'No hay conexión con YouTube. Revisa internet o pega el enlace en «Mi biblioteca».';
+  if (/quotaExceeded|dailyLimitExceeded|rateLimitExceeded|RESOURCE_EXHAUSTED/i.test(r)) return 'Se agotó la cuota diaria de la API de YouTube de MixTube. La búsqueda vuelve a funcionar mañana; mientras tanto puedes pegar el enlace en «Mi biblioteca».';
+  if (e.status === 401) return 'La conexión con Google expiró. Vuelve a conectar la cuenta.';
+  if (/RefererBlocked|REFERRER|ipRefererBlocked/i.test(r)) return 'La clave de la API no permite este sitio. Revisa las restricciones de referente en Google Cloud.';
+  if (/accessNotConfigured|SERVICE_DISABLED|keyInvalid|API_KEY_INVALID|badRequest|forbidden|insufficientPermissions/i.test(r) || e.status === 400 || e.status === 403)
+    return 'La integración con YouTube no está bien configurada en Google Cloud (clave o API sin activar). Mientras tanto, pega el enlace en «Mi biblioteca».';
+  return 'YouTube respondió con un error (' + (e.status || '') + '). Intenta de nuevo o pega el enlace.';
+}
+const fmtDur = iso => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || ''); if (!m) return ''; const h = +m[1] || 0, mi = +m[2] || 0, se = +m[3] || 0; return (h ? h + ':' + String(mi).padStart(2, '0') : mi) + ':' + String(se).padStart(2, '0'); };
+// estado de cada video (eliminado, privado, sin reproducción integrada, bloqueado en el país). Pide de a 50.
+const ytInfo = {};
+async function ytDetails(ids, token){
+  const need = ids.filter(id => id && !(id in ytInfo));
+  for (let i = 0; i < need.length; i += 50){
+    const chunk = need.slice(i, i + 50);
+    const j = await ytGet('videos', { part: 'status,contentDetails', id: chunk.join(','), maxResults: 50 }, token);
+    const got = {}; (j.items || []).forEach(v => got[v.id] = v);
+    chunk.forEach(id => ytInfo[id] = got[id] || null);
+  }
+}
+function badReason(id, hint){
+  if (hint) return hint;
+  if (!(id in ytInfo)) return null;           // desconocido: se intentará al cargarlo
+  const v = ytInfo[id];
+  if (!v) return 'eliminado o privado';
+  if (v.status && v.status.privacyStatus === 'private') return 'video privado';
+  if (v.status && v.status.uploadStatus && !['processed', 'uploaded'].includes(v.status.uploadStatus)) return 'eliminado';
+  if (v.status && v.status.embeddable === false) return 'no permite reproducirse fuera de YouTube';
+  const rr = v.contentDetails && v.contentDetails.regionRestriction;
+  if (rr && userRegion && ((rr.blocked || []).includes(userRegion) || (rr.allowed && !rr.allowed.includes(userRegion)))) return 'bloqueado en tu país';
+  return null;
+}
+const rowOf = (videoId, title, channel, thumb, hint) => ({ videoId, title: decodeHtml(title), channel: decodeHtml(channel || ''), thumb, hint });
+function ytRowHTML(r, i, list){
+  const bad = badReason(r.videoId, r.hint), inLib = S.lib.some(t => t.type === 'yt' && t.videoId === r.videoId);
+  const v = ytInfo[r.videoId], dur = v && v.contentDetails ? fmtDur(v.contentDetails.duration) : '';
+  const img = r.thumb ? `<img loading="lazy" src="${esc(r.thumb)}" alt="">` : '<div class="ph">▶</div>';
+  const tags = (bad ? `<span class="tag bad">No disponible: ${esc(bad)}</span>` : '') + (dur ? `<span class="tag dur">${dur}</span>` : '') + (inLib ? '<span class="tag lib">EN BIBLIOTECA</span>' : '');
+  const acts = bad ? `<button data-ya="alt" data-l="${list}" data-i="${i}">🔎 Buscar otra versión</button>`
+    : `<button class="pkGo" data-ya="go" data-l="${list}" data-i="${i}">${goLabel()}</button>` +
+      (PK.target !== 'Q' ? `<button data-ya="q" data-l="${list}" data-i="${i}" title="Añadir a la cola">＋ Cola</button>` : '') +
+      `<button data-ya="save" data-l="${list}" data-i="${i}" title="Guardar en carpeta">📁 Guardar</button>`;
+  return `<div class="item${bad ? ' bad' : ''}" data-vid="${esc(r.videoId)}">${img}<div style="min-width:0"><div class="t">${esc(r.title)}</div><div class="m">${tags}${esc(r.channel)}</div></div><div class="acts">${acts}</div></div>`;
+}
+function setMsg(id, txt, kind, linkBtn){
+  const el = $(id); el.className = 'pkMsg' + (kind ? ' ' + kind : '');
+  el.innerHTML = txt ? esc(txt) + (linkBtn ? '<br><button data-golib>📋 Ir a «Pegar enlace»</button>' : '') : '';
+}
+document.querySelectorAll('#ytMsg,#glMsg').forEach(el => el.onclick = e => { if (e.target.closest('[data-golib]')){ setPkTab('lib'); $('#pkLink').focus(); } });
+async function rowAction(r, act){
+  if (act === 'alt'){ $('#ytQ').value = r.title; setPkTab('yt'); return ytSearch(r.title); }
+  const t = ytTrack(r);
+  if (act === 'go') return pickTrack(t);
+  if (act === 'q'){ S.queue.push(t.id); persist(); renderQueue(); toast(`En cola: «${t.title}»`); return renderYT(), renderGL(); }
+  if (act === 'save'){ const f = chooseFolder(t.title); if (f === undefined) return; saveToLib(t, f); toast(f ? `Guardada en 📁 ${f}` : 'Guardada en la biblioteca'); renderYT(); renderGL(); }
+}
+
+// --- Buscar en YouTube (sin cuenta) ---
+const YS = { q: '', rows: [], next: null, busy: false };
+async function ytSearch(q, more){
+  q = (q || '').trim(); if (!q) return;
+  if (!CFG.youtubeApiKey){ YS.rows = []; renderYT(); return setMsg('#ytMsg', 'La búsqueda en YouTube todavía no está configurada (falta la clave de la API en config.js). Mientras tanto, puedes pegar el enlace del video.', 'warn', true); }
+  if (YS.busy) return;
+  YS.busy = true; setMsg('#ytMsg', more ? 'Cargando más resultados…' : 'Buscando…');
+  try{
+    const j = await ytGet('search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: 20, q, pageToken: more ? YS.next : undefined, regionCode: userRegion || undefined });
+    const rows = (j.items || []).filter(it => it.id && it.id.videoId).map(it => rowOf(it.id.videoId, it.snippet.title, it.snippet.channelTitle, (it.snippet.thumbnails.medium || it.snippet.thumbnails.default || {}).url));
+    try{ await ytDetails(rows.map(r => r.videoId)); }catch{}
+    YS.q = q; YS.rows = more ? YS.rows.concat(rows) : rows; YS.next = j.nextPageToken || null;
+    setMsg('#ytMsg', YS.rows.length ? '' : 'No se encontraron videos que permitan reproducirse en MixTube.');
+  }catch(e){ if (!more){ YS.rows = []; YS.next = null; } setMsg('#ytMsg', apiErrMsg(e), 'err', true); }
+  YS.busy = false; renderYT();
+}
+function renderYT(){
+  if ($('#picker').hidden || PK.tab !== 'yt') return;
+  $('#ytList').innerHTML = YS.rows.map((r, i) => ytRowHTML(r, i, 'ys')).join('') || (YS.busy ? '' : `<div class="none">Escribe una canción, artista o nombre del video y pulsa <b>Buscar</b>.</div>`);
+  $('#ytMore').hidden = !YS.next;
+}
+$('#ytForm').onsubmit = e => { e.preventDefault(); $('#ytQ').blur(); ytSearch($('#ytQ').value); };
+$('#ytMore').onclick = () => ytSearch(YS.q, true);
+$('#ytList').onclick = e => { const b = e.target.closest('button[data-ya]'); if (b) rowAction(YS.rows[+b.dataset.i], b.dataset.ya); };
+
+// --- Mis listas de YouTube (Google Identity Services, solo lectura) ---
+const GL = { token: null, exp: 0, lists: [], next: null, open: null, rows: [], busy: false, note: '' };
+let tokenClient = null;
+function loadGis(){
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+}
+async function glConnect(){
+  if (!CFG.googleClientId) return setMsg('#glMsg', 'La conexión con Google todavía no está configurada (falta el ID de cliente en config.js). La búsqueda y «Pegar enlace» siguen funcionando.', 'warn', true);
+  setMsg('#glMsg', 'Abriendo Google…');
+  try{ await loadGis(); }catch{ return setMsg('#glMsg', 'No se pudo cargar el inicio de sesión de Google. Revisa internet.', 'err'); }
+  if (!tokenClient) tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CFG.googleClientId,
+    scope: 'https://www.googleapis.com/auth/youtube.readonly',
+    callback: resp => {
+      if (!resp || resp.error || !resp.access_token) return setMsg('#glMsg', 'No se completó la conexión con Google.', 'err');
+      GL.token = resp.access_token; GL.exp = Date.now() + ((+resp.expires_in || 3600) - 60) * 1000;
+      setMsg('#glMsg', ''); glLoadLists();
+    },
+    error_callback: () => setMsg('#glMsg', 'Se canceló la conexión con Google.', 'warn')
+  });
+  tokenClient.requestAccessToken();
+}
+function glDisconnect(){
+  const tok = GL.token;
+  Object.assign(GL, { token: null, exp: 0, lists: [], next: null, open: null, rows: [], note: '' });
+  if (tok && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(tok, () => {});
+  setMsg('#glMsg', 'Cuenta desconectada. MixTube ya no puede leer tus listas.'); renderGL();
+}
+const glToken = () => { if (GL.token && Date.now() > GL.exp){ GL.token = null; setMsg('#glMsg', 'La conexión con Google expiró. Vuelve a conectar la cuenta.', 'warn'); renderGL(); } return GL.token; };
+async function glCall(path, params){
+  const tok = glToken(); if (!tok) throw Object.assign(new Error('sin token'), { status: 401 });
+  try{ return await ytGet(path, params, tok); }
+  catch(e){ if (e.status === 401){ GL.token = null; renderGL(); } throw e; }
+}
+async function glLoadLists(more){
+  if (GL.busy) return; GL.busy = true; GL.open = null; setMsg('#glMsg', 'Cargando tus listas…'); renderGL();
+  try{
+    const j = await glCall('playlists', { part: 'snippet,contentDetails', mine: 'true', maxResults: 50, pageToken: more ? GL.next : undefined });
+    const ls2 = (j.items || []).map(p => ({ id: p.id, title: decodeHtml(p.snippet.title), count: (p.contentDetails || {}).itemCount || 0, thumb: ((p.snippet.thumbnails || {}).medium || (p.snippet.thumbnails || {}).default || {}).url }));
+    GL.lists = more ? GL.lists.concat(ls2) : ls2; GL.next = j.nextPageToken || null;
+    setMsg('#glMsg', GL.lists.length ? '' : 'Tu cuenta no tiene listas creadas.');
+  }catch(e){ setMsg('#glMsg', apiErrMsg(e), 'err', true); }
+  GL.busy = false; renderGL();
+}
+// abre una lista y trae TODAS sus pistas, siguiendo las páginas de 50 en 50, en su orden original
+async function glOpen(pl){
+  if (GL.busy) return; GL.busy = true; GL.open = pl; GL.rows = []; GL.note = ''; renderGL();
+  try{
+    let token, n = 0;
+    do {
+      const j = await glCall('playlistItems', { part: 'snippet,contentDetails,status', playlistId: pl.id, maxResults: 50, pageToken: token });
+      for (const it of j.items || []){
+        const sn = it.snippet || {}, vid = (it.contentDetails || {}).videoId || (sn.resourceId || {}).videoId, tl = sn.title || '';
+        const hint = tl === 'Deleted video' ? 'eliminado' : (tl === 'Private video' || (it.status || {}).privacyStatus === 'private') ? 'video privado' : null;
+        GL.rows.push(rowOf(vid, tl, sn.videoOwnerChannelTitle || '', ((sn.thumbnails || {}).medium || (sn.thumbnails || {}).default || {}).url, hint));
+      }
+      token = j.nextPageToken; n++;
+      setMsg('#glMsg', `Cargando «${pl.title}»… ${GL.rows.length}${pl.count ? ' de ' + pl.count : ''}`); renderGL();
+    } while (token && n < 100);
+    try{ await ytDetails(GL.rows.filter(r => !r.hint).map(r => r.videoId), GL.token); }catch{}
+    const bad = GL.rows.filter(r => badReason(r.videoId, r.hint)).length;
+    setMsg('#glMsg', `${GL.rows.length} pistas` + (bad ? ` · ${bad} no disponibles` : ''));
+  }catch(e){ setMsg('#glMsg', apiErrMsg(e), 'err', true); }
+  GL.busy = false; renderGL();
+}
+function glQueueAll(){
+  let n = 0, skip = 0;
+  for (const r of GL.rows){ if (badReason(r.videoId, r.hint)){ skip++; continue; } S.queue.push(ytTrack(r).id); n++; }
+  persist(); renderQueue();
+  GL.note = `Se añadieron ${n} pistas a la cola en su orden original` + (skip ? ` · ${skip} omitidas por no disponibles` : '') + '.';
+  toast(GL.note); renderGL();
+}
+function renderGL(){
+  if ($('#picker').hidden || PK.tab !== 'gl') return;
+  const bar = $('#glBar'), list = $('#glList');
+  $('#glMore').hidden = true;
+  if (!GL.token){
+    bar.innerHTML = `<div class="connect"><p><b>Conectar con Google</b> permite que MixTube <b>lea tus listas de YouTube</b> para elegir canciones o añadirlas a la cola. Es solo lectura: no cambia nada en tu cuenta. La conexión dura mientras la app esté abierta y no se guarda.</p>
+      <p class="hint">No cambia cómo se reproducen los videos: los anuncios dependen de tu sesión de YouTube en este navegador, y algunos videos no permiten reproducirse fuera de YouTube.</p>
+      <button class="gbtn" id="glConnect">Conectar con Google</button></div>`;
+    list.innerHTML = ''; return;
+  }
+  if (!GL.open){
+    bar.innerHTML = `<div class="glHead"><b>Mis listas de YouTube</b><button id="glReload" title="Volver a cargar">↻</button><button id="glOut">Desconectar cuenta</button></div>`;
+    list.innerHTML = GL.lists.map((p, i) => `<div class="item" data-pl="${i}">${p.thumb ? `<img loading="lazy" src="${esc(p.thumb)}" alt="">` : '<div class="ph">☰</div>'}<div style="min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${p.count} videos</div></div><div class="acts"><button data-gl="open" data-i="${i}">Abrir</button></div></div>`).join('');
+    $('#glMore').hidden = !GL.next; return;
+  }
+  bar.innerHTML = `<div class="glHead"><button id="glBack">← Mis listas</button><b>${esc(GL.open.title)}</b><button id="glAll" class="pkGo" ${GL.busy || !GL.rows.length ? 'disabled' : ''}>＋ Añadir lista completa a la cola</button><button id="glOut">Desconectar cuenta</button></div>` +
+    (GL.note ? `<div class="pkMsg warn">${esc(GL.note)}</div>` : '');
+  list.innerHTML = GL.rows.map((r, i) => ytRowHTML(r, i, 'gl')).join('');
+}
+$('#glBar').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'glConnect') glConnect();
+  if (b.id === 'glOut') glDisconnect();
+  if (b.id === 'glBack'){ GL.open = null; GL.rows = []; GL.note = ''; setMsg('#glMsg', ''); renderGL(); }
+  if (b.id === 'glReload') glLoadLists();
+  if (b.id === 'glAll') glQueueAll();
+};
+$('#glMore').onclick = () => glLoadLists(true);
+$('#glList').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.gl === 'open') return glOpen(GL.lists[+b.dataset.i]);
+  if (b.dataset.ya) rowAction(GL.rows[+b.dataset.i], b.dataset.ya);
+};
 
 /* ---------- Pestañas del teléfono y alto del mezclador ---------- */
 const tabScroll = { mix: 0, lib: 0 };
@@ -1449,17 +1738,9 @@ $('#libList').onclick = async e => {
   if (a === 'A' || a === 'B'){ if (await loadIntoDeck(decks[a], t)) toast(`«${t.title}» lista en ${a} (en pausa)`); }
   if (a === 'q'){ S.queue.push(t.id); persist(); renderQueue(); toast('Añadido a la cola'); }
   if (a === 'f'){
-    const opts = ['0. Sin carpeta', ...S.folders.map((f, i) => `${i + 1}. ${f}`)].join('\n');
-    const ans = (prompt(`Mover "${t.title}" a:\n${opts}\n\nEscribe el número, o un nombre nuevo para crear carpeta:`, S.folders.length ? '1' : '') || '').trim();
-    if (!ans) return;
-    const n = /^\d+$/.test(ans) ? +ans : -1;
-    let name;
-    if (n === 0) name = undefined;
-    else if (n > 0 && S.folders[n - 1]) name = S.folders[n - 1];
-    else if (n === -1){ name = ans; if (!S.folders.includes(name)) S.folders.push(name); }
-    else return toast('Número no válido');
-    if (name) t.folder = name; else delete t.folder;
-    persist(); renderLib(); toast(name ? `Movido a 📁 ${name}` : 'Quitado de la carpeta');
+    const name = chooseFolder(t.title);
+    if (name === undefined) return;
+    saveToLib(t, name); toast(name ? `Movido a 📁 ${name}` : 'Quitado de la carpeta');
   }
   if (a === 'l'){
     const names = S.lists.map((l, i) => `${i + 1}. ${l.name}`).join('\n');
@@ -2119,6 +2400,7 @@ if (!/^https?:$/.test(location.protocol)) $('#wrongPlace').hidden = false;
   ids.length ? addYT(ids, q.get('title')) : toast('Lo compartido no es un video de YouTube');
 })();
 if ('serviceWorker' in navigator && isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
+S.extra = S.extra.filter(t => S.queue.includes(t.id)); persist();
 setTab('mix'); renderLib(); renderQueue(); renderAutomix(); setXF(.5); renderStatus(); syncMixerHeight();
 window.onYouTubeIframeAPIReady = () => { A.initYT(); B.initYT(); };
 const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';

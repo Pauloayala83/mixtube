@@ -51,6 +51,5 @@ Exportar biblioteca / Importar biblioteca. Mejora posterior: sincronización aut
 
 ## 4. Otras ideas mencionadas
 - Ecualizador de 3 bandas, filtro, eco y reverb para los **archivos offline** (con YouTube no se puede).
-- Buscar videos de YouTube dentro de la app (requiere una clave gratuita de la API de YouTube).
 - Sincronizar la biblioteca entre dispositivos con una cuenta.
 - En computador: enviar el deck B a audífonos y el A al parlante (solo con archivos offline).
