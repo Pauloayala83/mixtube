@@ -147,43 +147,129 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
 .stut.on,.brake.on{background:#ef4444;color:#fff;border-color:transparent}
 .sampler{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .sampler button{padding:10px 2px;font-size:13px;line-height:1.2}
-.dj{display:grid;grid-template-columns:2fr 1fr;gap:6px}
-.dj #djBtn{font-size:17px;font-weight:800;letter-spacing:.5px;padding:12px 4px;background:linear-gradient(90deg,var(--a),var(--b));color:#000;border:0}
+#djBtn{font-size:16px;font-weight:800;letter-spacing:.5px;padding:10px 4px;background:linear-gradient(90deg,var(--a),var(--b));color:#000;border:0}
 .djfx{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
-.dj #djRec{font-size:12px;padding:6px 4px}
-.dj #djRec.rec{background:#ef4444;color:#fff;border-color:transparent;animation:pulse 1s infinite}
+#djRec{font-size:13px}
+#djRec.rec{background:#ef4444;color:#fff;border-color:transparent;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.6}}
-.sampler button.hit,.dj button.hit{background:var(--text);color:#000}
-/* Tablet */
-@media (max-width:1000px){
-  .table{grid-template-columns:1fr 1fr}
-  .mixer{grid-column:1/-1;order:3}
-  .mixer .grid-wide{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-  .panels{grid-template-columns:1fr}
+.sampler button.hit,#djBtn.hit{background:var(--text);color:#000}
+/* ===== v24: estados, mezclador compacto, selector ===== */
+.deck-head .st{font-size:10px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:6px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.st.play{background:var(--ok);color:#05210f;border-color:transparent}
+.deck[data-d=A] .st.ready{color:var(--a);border-color:var(--a)} .deck[data-d=B] .st.ready{color:var(--b);border-color:var(--b)}
+.st.load{color:var(--warn);border-color:var(--warn)} .st.err{background:#ef4444;color:#fff;border-color:transparent}
+.deck .title{font-size:16px;font-weight:700}
+.chg{padding:4px 8px;font-size:12px}
+.deck:not(.loaded) .chg{display:none}
+.empty{display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}
+.pick{font-size:17px;font-weight:800;padding:14px 22px;border:0;color:#000;border-radius:12px}
+.deck[data-d=A] .pick{background:var(--a)} .deck[data-d=B] .pick{background:var(--b)}
+.errbox{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;padding:12px;background:#1a0b0e;z-index:5}
+.errbox[hidden]{display:none}
+.errbox .em{color:#fca5a5}
+.mixer{gap:10px}
+.fadeBtn{font-weight:800;font-size:15px;padding:10px 6px}
+.fadeBtn.go.A{background:var(--a);color:#000;border-color:transparent}
+.fadeBtn.go.B{background:var(--b);color:#000;border-color:transparent}
+.fadeRow{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.fadeRow select{padding:4px 6px;font-size:12px}
+.fadeRow output{min-width:28px;text-align:right}
+.next{display:flex;flex-direction:column;gap:5px;background:#12151b;border:1px solid var(--line);border-radius:12px;padding:8px}
+.nx{display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center;min-width:0}
+.nx .lab{font-size:10px;font-weight:800;letter-spacing:.4px;padding:2px 5px;border-radius:5px;white-space:nowrap}
+.nx .dk{font-weight:800;font-size:12px;width:20px;text-align:center;border-radius:5px;color:#000}
+.nx .dk.A{background:var(--a)} .nx .dk.B{background:var(--b)} .nx .dk.Q{background:var(--line);color:var(--text)}
+.nx .tt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700}
+.nx .tt small{font-weight:400;color:var(--muted)}
+.lab.play{background:var(--ok);color:#05210f} .lab.ready{border:1px solid var(--text);color:var(--text)}
+.st.done,.lab.done{color:var(--muted);border:1px solid var(--line)}
+.lab.queue{border:1px dashed var(--muted);color:var(--muted)} .lab.free{color:var(--muted)} .lab.load{color:var(--warn)} .lab.err{background:#ef4444;color:#fff}
+.nx.qrow .tt{font-weight:500;color:#c9ced8}
+.nxAct{font-weight:800;padding:9px 6px}
+.nxAct.A{background:var(--a);color:#000;border:0} .nxAct.B{background:var(--b);color:#000;border:0}
+details.fold{border:1px solid var(--line);border-radius:12px;background:#12151b}
+details.fold summary{cursor:pointer;padding:9px 10px;font-size:13px;color:var(--muted);font-weight:700;list-style:none;display:flex;justify-content:space-between}
+details.fold summary::after{content:'▸'} details.fold[open] summary::after{content:'▾'}
+details.fold summary::-webkit-details-marker{display:none}
+.foldBody{display:flex;flex-direction:column;gap:8px;padding:0 10px 10px}
+[data-for][hidden],#bgOpts[hidden],select[hidden]{display:none!important}
+.saveBox{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.saveBox p{margin:6px 0 0}
+/* selector de canciones */
+#picker{position:fixed;inset:0;z-index:80}
+#picker[hidden]{display:none}
+.pkBack{position:absolute;inset:0;background:#0008;display:none}
+/* tablet y computador: la hoja no bloquea el mezclador que queda arriba */
+#picker{pointer-events:none} .pkSheet{pointer-events:auto}
+@media (max-width:700px){ #picker{pointer-events:auto} .pkBack{display:block} }
+.pkSheet{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(900px,100vw);top:var(--pkTop,20vh);background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 -10px 40px #000c}
+.pkSheet[data-d=A]{border-top:3px solid var(--a)} .pkSheet[data-d=B]{border-top:3px solid var(--b)}
+.pkHead{display:flex;align-items:center;gap:8px}
+.pkHead h2{margin:0 auto 0 0;font-size:18px}
+.pkSheet[data-d=A] .pkHead span{color:var(--a)} .pkSheet[data-d=B] .pkHead span{color:var(--b)}
+.pkLink{display:flex;gap:6px} .pkLink input{flex:1;width:0}
+#pkList{max-height:none;flex:1;min-height:0}
+#pkList .item{cursor:pointer}
+.pkGo{font-weight:800;border:0;color:#000}
+.pkSheet[data-d=A] .pkGo{background:var(--a)} .pkSheet[data-d=B] .pkGo{background:var(--b)}
+.tag.q{color:var(--warn);border-color:var(--warn)} .tag.dA{color:var(--a);border-color:var(--a)} .tag.dB{color:var(--b);border-color:var(--b)}
+#tabs,#nowBar{display:none}
+body.tv #tabs,body.tv #nowBar,body.tv #picker{display:none!important}
+
+/* ===== Computador (por defecto): A – Mezclador – B, biblioteca y cola debajo ===== */
+.table{grid-template-columns:minmax(0,1fr) 300px minmax(0,1fr)}
+.mixer{overflow-y:auto;scrollbar-width:thin}
+.panels{grid-template-columns:2fr 1fr}
+
+/* ===== Tablet (horizontal o vertical ancha) ===== */
+@media (max-width:1099px) and (min-width:701px){
+  header{padding:6px 12px}
+  .table{grid-template-columns:minmax(0,1fr) 250px minmax(0,1fr);gap:8px;padding:8px 10px}
+  .deck{padding:8px;gap:6px}
+  .deck .title{font-size:14px}
+  .fxrow{grid-template-columns:36px repeat(4,1fr);gap:4px}
+  .fxrow button,.pad{padding:6px 2px;font-size:12px}
+  .row{gap:5px} .row button{padding:6px 9px}
+  .mixer{padding:8px;gap:8px}
+  .fadeBtn{font-size:13px;padding:9px 4px}
+  .panels{grid-template-columns:3fr 2fr;padding:0 10px 16px}
 }
-/* Celular */
-@media (max-width:640px){
+
+/* ===== Teléfono vertical: pestañas Mezclar / Biblioteca ===== */
+@media (max-width:700px){
+  body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
   header{padding:8px 12px}
   .add{flex:1 1 100%;max-width:none}
   .add button{padding:8px 10px}
   .table{grid-template-columns:1fr;padding:8px 12px;gap:8px}
-  .panels{padding:0 12px calc(16px + env(safe-area-inset-bottom))}
-  .mixer{position:sticky;bottom:0;z-index:10;box-shadow:0 -8px 24px #000a;padding:10px;gap:8px;order:3}
-  .mixer .grid-wide{grid-template-columns:1fr}
-  .mixer .extra{display:none}
-  .mixer.open .extra{display:flex}
-  .mixer.open{max-height:72vh;overflow:auto}
+  .mixer{order:2} .deck[data-d=B]{order:3}
+  .panels{grid-template-columns:1fr;padding:8px 12px 16px}
   .deck{padding:10px;gap:8px}
   .item{grid-template-columns:48px 1fr;}
   .item img,.item .ph{width:48px;height:27px}
   .acts{grid-column:1/-1;justify-content:flex-end}
+  #tabs{display:grid;grid-template-columns:1fr 1fr;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#0b0d11;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:8px}
+  #tabs button{padding:10px;font-weight:800;font-size:15px}
+  #tabs button.on{background:var(--text);color:#000;border-color:transparent}
+  body.tab-mix .panels{display:none}
+  body.tab-mix header .add,body.tab-mix header label.file{display:none}
+  /* la mesa sigue funcionando fuera de la vista: no se recargan los reproductores */
+  body.tab-lib main.table{position:fixed;left:-300vw;top:0;width:100vw;pointer-events:none}
+  body.tab-lib #nowBar{display:flex}
+  body.tab-lib{padding-top:60px}
+  #nowBar{position:fixed;top:0;left:0;right:0;z-index:30;gap:8px;align-items:center;background:#0b0d11f2;border-bottom:1px solid var(--line);padding:8px 12px;backdrop-filter:blur(6px)}
+  #nowBar .nbTxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px}
+  #nowBar .nbTxt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #nowBar button{font-weight:800;padding:9px 10px;white-space:nowrap}
+  .pkSheet{top:6vh;width:100vw;border-radius:14px 14px 0 0}
+  #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 }
-@media (min-width:641px){ #mixMore{display:none} }
+
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">Mix<span>Tu</span><b>be</b> <small style="font-size:11px;color:var(--muted);font-weight:400">v23</small></div>
+  <div class="logo">Mix<span>Tu</span><b>be</b> <small style="font-size:11px;color:var(--muted);font-weight:400">v24</small></div>
   <form class="add" id="addForm">
     <input type="text" id="addInput" placeholder="Link de YouTube para guardar en la biblioteca…" autocomplete="off">
     <button type="button" id="pasteBtn" title="Pegar link copiado">📋 Pegar</button>
@@ -199,47 +285,61 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
 <main class="table">
   <section class="deck" data-d="A"></section>
   <section class="mixer" id="mixer">
-    <div class="row" style="justify-content:space-between"><h3>Mezclador</h3><button id="mixMore" style="padding:4px 10px">🎛 Más</button></div>
-    <div>
+    <h3>Mezclador</h3>
+    <div class="xfbox">
       <div class="xf-labels"><span class="A">A</span><span class="hint" id="xfVal">centro</span><span class="B">B</span></div>
       <input type="range" id="xf" min="0" max="1000" value="500" aria-label="Crossfader">
       <div class="meters"><div class="meter A"><i id="mA"></i></div><div class="meter B"><i id="mB"></i></div></div>
     </div>
-    <div class="grid2">
-      <button id="toA">⟵ Fundir a A</button>
-      <button id="toB">Fundir a B ⟶</button>
+    <div class="grid2" id="fadeBtns">
+      <button id="toA" class="fadeBtn A">⟵ Fundir a A</button>
+      <button id="toB" class="fadeBtn B">Fundir a B ⟶</button>
     </div>
-    <div class="grid-wide extra" style="flex-direction:column;gap:12px">
-      <div class="knob"><span>Fundido</span><input type="range" id="fadeLen" min="1" max="30" value="8"><output id="fadeOut">8s</output></div>
-      <div class="knob"><span>Curva</span>
-        <select id="curve" style="grid-column:2/4"><option value="power">Suave (potencia)</option><option value="linear">Lineal</option><option value="cut">Corte (scratch)</option></select>
-      </div>
+    <div class="fadeRow">
+      <span>Fundido</span><input type="range" id="fadeLen" min="1" max="30" value="8" aria-label="Duración del fundido"><output id="fadeOut">8s</output>
+      <select id="curve" title="Curva del crossfader"><option value="power">Suave</option><option value="linear">Lineal</option><option value="cut">Corte</option></select>
     </div>
-    <button id="automix">🔀 Automix: apagado</button>
-    <button id="tvBtn" title="Video a pantalla completa para proyectar en el TV">📺 Modo TV</button>
-    <button id="wakeBtn" title="Evita que la pantalla se apague mientras mezclas">🔆 Pantalla encendida: no</button>
-    <div class="extra" style="flex-direction:column;gap:8px">
-      <h3>Sonidos</h3>
-      <div class="sampler" id="sampler">
+    <button id="automix" title="Toma lo preparado y la cola, y funde cada canción con la siguiente">🔀 Automix: apagado</button>
+    <div class="next" id="nextInfo" aria-live="polite"></div>
+    <button id="djBtn">🎤 DJ Paul</button>
+    <details class="fold" id="foldSfx">
+      <summary>🔊 Sonidos</summary>
+      <div class="foldBody">
+        <div class="sampler" id="sampler">
         <button data-s="horn">📯<br>Bocina</button><button data-s="siren">🚨<br>Sirena</button><button data-s="laser">⚡<br>Láser</button>
         <button data-s="boom">💥<br>Boom</button><button data-s="scratch">💿<br>Scratch</button><button data-s="riser">🌪<br>Subida</button>
       </div>
-      <div class="dj">
-        <button id="djBtn">🎤 DJ Paul</button>
-        <button id="djRec" title="Graba tu propia voz para el botón DJ Paul (máx. 5 s)">🎙 Grabar voz</button>
+        <button id="djRec" title="Graba tu propia voz para el botón DJ Paul (máx. 5 s)">🎙 Grabar voz para DJ Paul</button>
+        <label class="djfx">Efecto voz
+        <select id="djFx">
+          <option value="full">🔥 Completo (stutter + eco + reverb)</option>
+          <option value="stutter">⚡ Stutter “D-D-DJ”</option>
+          <option value="echo">🌊 Eco estéreo</option>
+          <option value="deep">👹 Grave / demonio</option>
+          <option value="radio">📻 Radio</option>
+          <option value="dry">Sin efecto</option>
+        </select>
+        </label>
+        <div class="knob"><span>Volumen</span><input type="range" id="sfxVol" min="0" max="100" value="70"><output id="sfxOut">70</output></div>
       </div>
-      <h3>Pantalla TV</h3>
-      <div class="bgset">
+    </details>
+    <details class="fold" id="foldTv">
+      <summary>📺 Pantalla TV</summary>
+      <div class="foldBody bgset">
+        <button id="tvBtn" title="Video a pantalla completa para proyectar en el TV">📺 Entrar en Modo TV</button>
+        <button id="wakeBtn" title="Evita que la pantalla se apague mientras mezclas">🔆 Pantalla encendida: no</button>
         <select id="tvShow">
           <option value="song">🎬 Video de la canción</option>
           <option value="bg">🪩 Fondo de discoteca</option>
         </select>
-        <select id="bgType">
-          <option value="anim">✨ Animación incluida</option>
-          <option value="yt">▶ Video de YouTube de fondo</option>
-          <option value="file">📁 Video de mi celular</option>
-        </select>
-        <select id="bgGenre">
+        <div id="bgOpts" class="bgset">
+          <select id="bgType">
+            <option value="anim">✨ Animación incluida</option>
+            <option value="yt">▶ Video de YouTube de fondo</option>
+            <option value="file">📁 Video de mi celular</option>
+          </select>
+          <div class="bgset" data-for="anim">
+            <select id="bgGenre">
           <option value="auto">🤖 Estilo: Automático (según carpeta o nombre)</option>
           <option value="all">🎵 Estilo: Todos</option>
           <option value="techno">🟢 Estilo: Techno (láseres y estrobo)</option>
@@ -250,7 +350,7 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
           <option value="ranchera">🤠 Estilo: Ranchera / Norteño</option>
           <option value="retro">🕹 Estilo: Retro 80s / 90s</option>
         </select>
-        <select id="bgAnim">
+            <select id="bgAnim">
           <option value="auto">🔀 Cambia sola al ritmo (todas)</option>
           <option value="laserFan">Láser: abanico</option>
           <option value="laserCone">Láser: cono giratorio</option>
@@ -272,7 +372,10 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
           <option value="waves">Ondas de sonido</option>
           <option value="diamonds">Diamantes</option>
         </select>
-        <select id="bgEvery">
+          </div>
+          <div class="bgset" data-for="yt"><button id="bgYtBtn">▶ Link YouTube (video o lista)</button></div>
+          <div class="bgset" data-for="file"><label class="file" style="justify-content:center">📁 Elegir video<input type="file" id="bgFile" accept="video/*"></label></div>
+          <select id="bgEvery">
           <option value="8">Cambiar cada 8 tiempos (al ritmo)</option>
           <option value="16">Cambiar cada 16 tiempos (al ritmo)</option>
           <option value="32">Cambiar cada 32 tiempos (al ritmo)</option>
@@ -282,32 +385,17 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
           <option value="s30">Cambiar cada 30 segundos</option>
           <option value="s60">Cambiar cada 1 minuto</option>
         </select>
-        <select id="bgVidEvery">
+          <select id="bgVidEvery">
           <option value="1">Otro video en cada cambio</option>
           <option value="2">Otro video cada 2 cambios</option>
           <option value="4">Otro video cada 4 cambios</option>
           <option value="8">Otro video cada 8 cambios</option>
         </select>
-        <div class="hint" id="bgTime" style="color:var(--warn)"></div>
-        <div class="row2">
-          <button id="bgYtBtn">▶ Link YouTube (video o lista)</button>
-          <label class="file" style="justify-content:center">📁 Elegir video<input type="file" id="bgFile" accept="video/*"></label>
+          <div class="hint" id="bgTime" style="color:var(--warn)"></div>
+          <div class="hint" id="bgInfo"></div>
         </div>
-        <div class="hint" id="bgInfo"></div>
       </div>
-      <label class="djfx">Efecto voz
-        <select id="djFx">
-          <option value="full">🔥 Completo (stutter + eco + reverb)</option>
-          <option value="stutter">⚡ Stutter “D-D-DJ”</option>
-          <option value="echo">🌊 Eco estéreo</option>
-          <option value="deep">👹 Grave / demonio</option>
-          <option value="radio">📻 Radio</option>
-          <option value="dry">Sin efecto</option>
-        </select>
-      </label>
-      <div class="knob"><span>Volumen</span><input type="range" id="sfxVol" min="0" max="100" value="70"><output id="sfxOut">70</output></div>
-    </div>
-    <div class="hint extra">El Automix toma la cola y funde cada canción con la siguiente, como en una lista de carpeta.</div>
+    </details>
   </section>
   <section class="deck" data-d="B"></section>
 </main>
@@ -317,16 +405,20 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
     <div class="panel-head">
       <h2>Biblioteca</h2>
       <select id="listSel" title="Listas"></select>
-      <input type="search" id="search" placeholder="Buscar…" style="width:140px">
+      <input type="search" id="search" placeholder="Buscar título o artista…" style="width:180px">
     </div>
     <div class="row" style="margin-bottom:8px">
       <button id="shuffleLib">🔀 Mezclar todo a la cola</button>
       <button id="delList" hidden>🗑 Borrar lista</button>
-      <button id="exportLib">Exportar</button>
-      <label class="file">Importar<input type="file" id="importLib" accept="application/json"></label>
     </div>
     <div class="folders" id="folders"></div>
     <div class="list" id="libList"></div>
+    <div class="saveBox">
+      <div class="row"><button id="exportLib">⬇ Exportar biblioteca</button><label class="file">⬆ Importar biblioteca<input type="file" id="importLib" accept="application/json,.json"></label></div>
+      <p class="hint"><b>💾 Se guarda solo en este dispositivo y navegador</b>; no se sincroniza entre equipos. Si borras los datos del navegador, se pierde.
+      <b>Exportar biblioteca</b> descarga un archivo con tus videos de YouTube, carpetas, listas y estilos de carpeta. No incluye los audios offline, la cola, la voz grabada ni los ajustes.
+      <b>Importar biblioteca</b> agrega ese archivo a lo que ya tienes, sin borrar nada (sirve para pasarla a otro equipo).</p>
+    </div>
     <div class="note"><b>En línea</b>: video de YouTube reproducido con el reproductor oficial (con tu sesión Premium iniciada en el navegador no hay anuncios).<br>
     <b>Offline</b>: tus propios archivos de audio, guardados en este dispositivo. YouTube no permite descargar sus videos fuera de su app, por eso esta app no los descarga.</div>
   </div>
@@ -369,11 +461,26 @@ body.tv.bgon .deck.file .screen,body.tv.bgon .deck:not(.loaded) .screen{opacity:
     </div>
   </div>
 </div>
+<div id="picker" hidden>
+  <div class="pkBack" id="pkBack"></div>
+  <div class="pkSheet" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
+    <div class="pkHead"><h2 id="pkTitle">Cargar canción en <span>A</span></h2><button id="pkClose">Cancelar</button></div>
+    <input type="search" id="pkSearch" placeholder="Buscar por título o artista…" autocomplete="off">
+    <form class="pkLink" id="pkLinkForm"><input type="text" id="pkLink" placeholder="…o pega un enlace de YouTube" autocomplete="off"><button type="button" id="pkPaste" title="Pegar enlace copiado">📋</button><button type="submit">Usar enlace</button></form>
+    <div class="folders" id="pkFolders"></div>
+    <div class="list" id="pkList"></div>
+  </div>
+</div>
+<div id="nowBar"></div>
+<nav id="tabs"><button data-tab="mix" class="on">🎚 Mezclar</button><button data-tab="lib">📚 Biblioteca <span id="tabQ"></span></button></nav>
 <div id="toast"></div>
 
 <template id="deckTpl">
-  <div class="deck-head"><span class="badge"></span><div class="title">Sin pista</div><span class="src"></span></div>
-  <div class="screen"><div class="yt"></div><div class="cover">♪</div><div class="empty">Elige una canción de la biblioteca<br>con el botón de este deck</div></div>
+  <div class="deck-head"><span class="badge"></span><span class="st free">LIBRE</span><div class="title">Sin pista</div><span class="src"></span><button class="chg" title="Elegir otra canción para este deck">🎵 Cambiar</button></div>
+  <div class="screen"><div class="yt"></div><div class="cover">♪</div>
+    <div class="empty"><button class="pick">Elegir canción</button><span class="hint">De tu biblioteca o pegando un enlace de YouTube</span></div>
+    <div class="errbox" hidden><b class="em">No se pudo cargar</b><span class="hint">La otra canción sigue sonando.</span><div class="row"><button class="retry">↻ Reintentar</button><button class="skip">⏭ Saltar</button></div></div>
+  </div>
   <div>
     <input type="range" class="seek" min="0" max="1000" value="0" aria-label="Posición">
     <div class="times"><span class="cur">0:00</span><span class="rem">-0:00</span></div>
@@ -462,8 +569,9 @@ class Deck {
     this.fx = 1; this.loop = null; this.taps = []; this.braking = false;
     this.cues = [null, null, null]; this.yt = null; this.ytReady = false; this.pending = null;
     this.audio = new Audio(); this.audio.preload = 'auto'; this.url = null;
-    this.audio.addEventListener('ended', () => onDeckEnded(this));
-    this.audio.addEventListener('error', () => this.type === 'file' && toast('No se pudo leer el archivo'));
+    this.audio.addEventListener('ended', () => { this.played = true; onDeckEnded(this); });
+    this.status = null; this.seq = 0; this.waiter = null; this.fromQueue = false; this.played = false;
+    $('.pick', this.el).textContent = `Elegir canción para ${name}`;
     this.bind();
   }
   bind(){
@@ -471,7 +579,11 @@ class Deck {
     $('.play', e).onclick = () => this.toggle();
     $('.back', e).onclick = () => this.seek(this.time() - 10);
     $('.fwd', e).onclick = () => this.seek(this.time() + 10);
-    $('.next', e).onclick = () => { const t = takeFromQueue(); t ? this.load(t, false) : toast('La cola está vacía'); };
+    $('.next', e).onclick = () => loadNextFromQueue(this, { autoplay: false });
+    $('.pick', e).onclick = () => openPicker(this);
+    $('.chg', e).onclick = () => openPicker(this);
+    $('.retry', e).onclick = () => retryDeck(this);
+    $('.skip', e).onclick = () => skipDeck(this);
     const seek = $('.seek', e);
     seek.addEventListener('input', () => { this.dragging = true; $('.cur', e).textContent = fmt(seek.value / 1000 * this.duration()); });
     seek.addEventListener('change', () => { this.seek(seek.value / 1000 * this.duration()); this.dragging = false; });
@@ -507,7 +619,11 @@ class Deck {
         },
         onStateChange: ev => {
           if (this.type !== 'yt') return;
-          if (ev.data === YT.PlayerState.ENDED) onDeckEnded(this);
+          if (this.waiter && (ev.data === YT.PlayerState.CUED || ev.data === YT.PlayerState.PLAYING)){
+            const vd = this.yt.getVideoData && this.yt.getVideoData();
+            if (!(vd && vd.video_id && this.track && vd.video_id !== this.track.videoId)) this.finishLoad(true);
+          }
+          if (ev.data === YT.PlayerState.ENDED){ this.played = true; onDeckEnded(this); }
           if (ev.data === YT.PlayerState.PLAYING){
             this.apply(); this.yt.setPlaybackRate(this.rate);
             try{ this.yt.unloadModule('captions'); this.yt.unloadModule('cc'); }catch{}  // sin subtítulos
@@ -517,33 +633,80 @@ class Deck {
         },
         onError: ev => {
           const msg = {2:'link inválido',5:'error del reproductor',100:'video no disponible',101:'el dueño no permite reproducirlo aquí',150:'el dueño no permite reproducirlo aquí'}[ev.data] || 'error';
+          if (this.type !== 'yt') return;
+          if (this.waiter) this.finishLoad(false, msg); else if (this.track) this.showError(msg);
           toast(`Deck ${this.name}: ${msg}`);
         }
       }
     });
   }
-  async load(track, autoplay){
+  // Carga una pista y avisa (true/false) cuando quedó lista o falló. Nunca toca el otro deck.
+  load(track, autoplay){
+    const seq = ++this.seq;
+    if (this.waiter) this.finishLoad('stale');
     this.pause(); this.stutter(false);
-    this.track = track; this.cues = [null, null, null]; this.loop = null; this.taps = [];
-    if (track.type === 'yt'){
-      this.type = 'yt'; this.audio.removeAttribute('src'); this.audio.load();
-      if (this.ytReady){ autoplay ? this.yt.loadVideoById(track.videoId) : this.yt.cueVideoById(track.videoId); }
-      else { this.pending = { id: track.videoId, auto: autoplay }; if (!window.YT) toast('YouTube no cargó: revisa tu conexión'); }
-    } else {
-      this.type = 'file';
-      const blob = await idb.get(track.fileKey).catch(() => null);
-      if (!blob){ toast('Archivo offline no encontrado en este dispositivo'); return; }
-      if (this.url) URL.revokeObjectURL(this.url);
-      this.url = URL.createObjectURL(blob);
-      this.audio.src = this.url; this.audio.playbackRate = this.rate;
-      if (autoplay) this.audio.play().catch(() => toast('Toca ▶ para empezar'));
-    }
-    this.el.classList.add('loaded');
-    this.el.classList.toggle('file', this.type === 'file');
-    this.apply(); this.renderMeta(); this.renderPads(); this.renderFx();
+    this.track = track; this.status = 'loading'; this.errMsg = ''; this.played = false;
+    this.cues = [null, null, null]; this.loop = null; this.taps = [];
+    this.el.classList.add('loaded'); this.el.classList.remove('err');
+    this.el.classList.toggle('file', track.type === 'file');
+    $('.errbox', this.el).hidden = true;
+    this.renderMeta(); this.renderPads(); this.renderFx(); renderStatus();
+    return new Promise(resolve => {
+      this.waiter = { seq, resolve };
+      this.waitTimer = setTimeout(() => this.finishLoad(false, track.type === 'yt' ? 'YouTube no respondió' : 'el archivo no respondió'), 15000);
+      if (track.type === 'yt'){
+        this.type = 'yt'; this.audio.removeAttribute('src'); this.audio.load();
+        if (this.ytReady){ autoplay ? this.yt.loadVideoById(track.videoId) : this.yt.cueVideoById(track.videoId); }
+        else if (window.ytFailed) this.finishLoad(false, 'sin conexión a YouTube');
+        else this.pending = { id: track.videoId, auto: autoplay };
+      } else {
+        this.type = 'file';
+        idb.get(track.fileKey).catch(() => null).then(blob => {
+          if (seq !== this.seq) return;
+          if (!blob) return this.finishLoad(false, 'archivo offline no encontrado en este dispositivo');
+          if (this.url) URL.revokeObjectURL(this.url);
+          this.url = URL.createObjectURL(blob);
+          const a = this.audio;
+          const off = () => { a.removeEventListener('loadedmetadata', ok); a.removeEventListener('error', bad); };
+          const ok = () => { off(); if (seq !== this.seq) return; this.finishLoad(true); if (autoplay) a.play().catch(() => toast('Toca ▶ para empezar')); };
+          const bad = () => { off(); if (seq === this.seq) this.finishLoad(false, 'no se pudo leer el archivo'); };
+          a.addEventListener('loadedmetadata', ok); a.addEventListener('error', bad);
+          a.src = this.url; a.playbackRate = this.rate;
+        });
+      }
+      this.apply();
+    });
+  }
+  finishLoad(ok, msg){
+    const w = this.waiter; if (!w) return;
+    this.waiter = null; clearTimeout(this.waitTimer);
+    if (ok === 'stale') return w.resolve('stale');
+    if (ok){ this.status = 'ready'; this.apply(); } else this.showError(msg);
+    renderStatus();
+    w.resolve(!!ok);
+  }
+  showError(msg){
+    this.status = 'error'; this.errMsg = msg || 'error';
+    this.el.classList.add('err');
+    const box = $('.errbox', this.el); box.hidden = false;
+    $('.em', box).textContent = `No se pudo cargar «${this.track ? this.track.title : ''}»: ${this.errMsg}`;
+    $('.skip', box).textContent = this.fromQueue && queueHead(false, this.track && this.track.id) ? '⏭ Saltar a la siguiente' : '⏭ Saltar';
+    renderStatus();
+  }
+  unload(){
+    this.seq++; if (this.waiter) this.finishLoad('stale');
+    this.pause();
+    if (this.type === 'yt' && this.ytReady){ try{ this.yt.stopVideo(); }catch{} }
+    this.audio.removeAttribute('src'); this.audio.load();
+    this.track = null; this.type = null; this.status = null; this.fromQueue = false;
+    this.el.classList.remove('loaded', 'file', 'err'); $('.errbox', this.el).hidden = true;
+    this.renderMeta(); renderStatus();
   }
   play(){
     if (!this.track) return toast(`Deck ${this.name} está vacío`);
+    if (this.status === 'loading') return toast(`Deck ${this.name}: cargando…`);
+    if (this.status === 'error') return toast(`Deck ${this.name}: la canción no se pudo cargar`);
+    this.played = false;
     if (this.type === 'yt' && this.ytReady){ this.yt.unMute(); this.yt.playVideo(); }
     if (this.type === 'file') this.audio.play().catch(()=>{});
   }
@@ -653,6 +816,7 @@ class Deck {
 }
 
 const A = new Deck('A'), B = new Deck('B');
+window.A = A; window.B = B;
 const decks = { A, B };
 
 /* ---------- Mezclador ---------- */
@@ -685,39 +849,56 @@ function fadeTo(target, secs, done){
   }, 40);
 }
 $('#xf').addEventListener('input', e => setXF(e.target.value / 1000, true));
-$('#toA').onclick = () => { if (!A.playing()) A.play(); fadeTo(0, S.set.fade, () => B.pause()); };
-$('#toB').onclick = () => { if (!B.playing()) B.play(); fadeTo(1, S.set.fade, () => A.pause()); };
+function fadeToDeck(d){
+  if (!d.track){ toast(`El deck ${d.name} está vacío: elige una canción`); return openPicker(d); }
+  if (d.status === 'loading') return toast(`Deck ${d.name}: cargando…`);
+  if (d.status === 'error') return toast(`Deck ${d.name}: la canción no se pudo cargar`);
+  const o = otherDeck(d);
+  if (!d.playing()) d.play();
+  fadeTo(d === A ? 0 : 1, S.set.fade, () => { o.pause(); if (o.track) o.played = true; renderStatus(); });
+}
+$('#toA').onclick = () => fadeToDeck(A);
+$('#toB').onclick = () => fadeToDeck(B);
 $('#fadeLen').value = S.set.fade; $('#fadeOut').textContent = S.set.fade + 's';
 $('#fadeLen').oninput = e => { S.set.fade = +e.target.value; $('#fadeOut').textContent = S.set.fade + 's'; persist(); };
 $('#curve').value = S.set.curve;
 $('#curve').onchange = e => { S.set.curve = e.target.value; persist(); setXF(xf); };
-$('#mixMore').onclick = () => $('#mixer').classList.toggle('open');
 
 /* ---------- Automix ---------- */
-let automix = false, transitioning = false;
+let automix = false, transitioning = false, automixHold = 0;
 const liveDeck = () => xf <= .5 ? A : B;
 function renderAutomix(){ const b = $('#automix'); b.classList.toggle('on', automix); b.textContent = '🔀 Automix: ' + (automix ? 'encendido' : 'apagado'); }
-$('#automix').onclick = () => {
-  automix = !automix; renderAutomix();
-  if (automix && !A.playing() && !B.playing()){
-    const t = takeFromQueue();
-    if (!t){ automix = false; renderAutomix(); return toast('Añade canciones a la cola primero'); }
-    setXF(0); A.load(t, true);
+$('#automix').onclick = async () => {
+  automix = !automix; renderAutomix(); automixHold = 0;
+  if (!automix || A.playing() || B.playing()) return;
+  // nada suena: empieza por lo que ya está preparado; si no hay, toma la primera de la cola
+  let d = [A, B].find(x => deckState(x) === 'ready');
+  if (!d){
+    if (!queueHead()){ automix = false; renderAutomix(); return toast('Prepara una canción o añade canciones a la cola'); }
+    d = A;
+    if (!await loadNextFromQueue(A, { autoplay: true, ask: false })){ automix = false; renderAutomix(); return; }
   }
+  setXF(d === A ? 0 : 1); d.play(); renderStatus();
 };
-function transition(){
+// Pasa a la siguiente: primero lo preparado en el otro deck, si no, la cola (sale de la cola una sola vez, al cargar bien)
+async function transition(){
   if (transitioning) return;
-  const live = liveDeck(), other = live === A ? B : A;
-  const next = takeFromQueue();
-  if (!next){ automix = false; renderAutomix(); toast('Cola terminada'); return; }
-  transitioning = true;
-  other.load(next, true);
-  // espera a que el otro deck suene antes de fundir (máx 6 s)
+  const live = liveDeck(), other = otherDeck(live);
+  transitioning = true; renderStatus();
+  let ok = deckState(other) === 'ready';
+  if (ok) other.play();
+  else for (let tries = 0; !ok && tries < 3 && queueHead(); tries++) ok = await loadNextFromQueue(other, { autoplay: true, ask: false });
+  if (!ok){
+    transitioning = false; automixHold = Date.now() + 12000; renderStatus();
+    if (!queueHead()){ if (automix){ automix = false; renderAutomix(); } toast('No hay siguiente canción lista: la actual sigue sonando'); }
+    else toast('No se pudo cargar la siguiente: la actual sigue sonando');
+    return;
+  }
   const t0 = Date.now();
   const wait = setInterval(() => {
     if (other.playing() || Date.now() - t0 > 6000){
       clearInterval(wait);
-      fadeTo(other === A ? 0 : 1, S.set.fade, () => { live.pause(); transitioning = false; });
+      fadeTo(other === A ? 0 : 1, S.set.fade, () => { live.pause(); live.played = true; transitioning = false; renderStatus(); });
     }
   }, 200);
 }
@@ -726,12 +907,205 @@ setInterval(() => {
   A.tick(); B.tick();
   $('#mA').style.width = (A.playing() ? A.out() * 100 : 0) + '%';
   $('#mB').style.width = (B.playing() ? B.out() * 100 : 0) + '%';
-  if (!automix || transitioning) return;
+  renderStatus();
+  if (!automix || transitioning || Date.now() < automixHold) return;
   const live = liveDeck(); const d = live.duration();
   if (live.playing() && d > 0 && d - live.time() <= S.set.fade / live.rate + 1) transition();
 }, 250);
 
 setInterval(() => { A.checkLoop(); B.checkLoop(); }, 20);
+
+/* ---------- Carga de pistas: una sola lógica para biblioteca, selector, cola y Automix ---------- */
+const failedIds = new Set();   // fallaron en esta sesión: la cola automática las salta (siguen en la cola)
+const reservedIds = {};        // deck -> pista de la cola que se está cargando
+function otherDeck(d){ return d === A ? B : A; }
+const ST_TXT = { free: 'LIBRE', load: 'CARGANDO…', err: 'ERROR', play: 'SONANDO', ready: 'PREPARADA', done: 'YA SONÓ' };
+function deckState(d){ if (!d.track) return 'free'; if (d.status === 'loading') return 'load'; if (d.status === 'error') return 'err'; if (d.playing()) return 'play'; return d.played ? 'done' : 'ready'; }
+// libre para preparar: vacío o con una canción que ya sonó y salió del fundido
+const isFree = d => !d.track || deckState(d) === 'done';
+// primera pista de la cola disponible (sin las que fallaron ni la que se está cargando)
+function queueHead(skipFailed = true, exceptId){
+  const busy = Object.values(reservedIds);
+  for (const id of S.queue){ const t = byId(id); if (t && id !== exceptId && !(skipFailed && failedIds.has(id)) && !busy.includes(id)) return t; }
+  return null;
+}
+async function loadIntoDeck(deck, track, { autoplay = false, ask = true, fromQueue } = {}){
+  if (!track) return false;
+  if (ask && deck.track && deckState(deck) !== 'done'){
+    if (deck.track.id === track.id && deck.status === 'ready'){ toast(`«${track.title}» ya está preparada en ${deck.name}`); return true; }
+    const msg = deck.playing()
+      ? `El deck ${deck.name} está sonando «${deck.track.title}».\n¿Detenerla y cargar «${track.title}»?`
+      : `El deck ${deck.name} ya tiene preparada «${deck.track.title}».\n¿Reemplazarla por «${track.title}»?`;
+    if (!confirm(msg)) return false;            // cancelar: no cambia ni el deck ni la cola
+  }
+  if (fromQueue === undefined) fromQueue = S.queue.includes(track.id);   // si estaba en la cola, sale de ella al cargarse
+  if (fromQueue) reservedIds[deck.name] = track.id;
+  deck.fromQueue = fromQueue;
+  const r = await deck.load(track, autoplay);
+  if (reservedIds[deck.name] === track.id) delete reservedIds[deck.name];
+  if (r === 'stale') return false;
+  if (r){
+    failedIds.delete(track.id);
+    if (fromQueue){ const i = S.queue.indexOf(track.id); if (i >= 0){ S.queue.splice(i, 1); persist(); } }
+    deck.fromQueue = false;
+  } else failedIds.add(track.id);
+  renderQueue(); renderStatus();
+  return !!r;
+}
+function loadNextFromQueue(deck, opts = {}){
+  const t = queueHead();
+  if (!t){ toast(S.queue.length ? 'Las pistas de la cola no se pudieron cargar' : 'La cola está vacía'); return Promise.resolve(false); }
+  return loadIntoDeck(deck, t, { ...opts, fromQueue: true });
+}
+function retryDeck(d){ if (!d.track) return; failedIds.delete(d.track.id); loadIntoDeck(d, d.track, { ask: false, fromQueue: d.fromQueue && S.queue.includes(d.track.id) }); }
+function skipDeck(d){
+  const t = d.track, wasQ = d.fromQueue && t && S.queue.includes(t.id);
+  if (wasQ){ S.queue.splice(S.queue.indexOf(t.id), 1); persist(); toast(`Se saltó «${t.title}»`); }
+  d.unload(); renderQueue();
+  if (wasQ && queueHead()) loadNextFromQueue(d, { ask: false });
+}
+// deck donde conviene preparar la siguiente
+function prepTarget(){
+  const pa = A.playing(), pb = B.playing();
+  if (pa && !pb) return B; if (pb && !pa) return A;
+  if (pa && pb) return otherDeck(liveDeck());
+  if (isFree(A)) return A; if (isFree(B)) return B;
+  return otherDeck(liveDeck());
+}
+
+/* ---------- Qué suena, qué está preparado, qué viene en la cola ---------- */
+const short = (x, n = 34) => (x = String(x || '')).length > n ? x.slice(0, n - 1) + '…' : x;
+const trackLine = t => t ? `${esc(t.title)}${t.author ? ` <small>— ${esc(t.author)}</small>` : ''}` : '';
+let lastNx = '', lastNb = '';
+function renderStatus(){
+  if (!window.A || !window.B) return;
+  for (const d of [A, B]){ const st = deckState(d), c = $('.st', d.el); c.className = 'st ' + st; c.textContent = ST_TXT[st]; }
+  const tgt = prepTarget(), head = queueHead();
+  let h = [A, B].map(d => { const st = deckState(d);
+    return `<div class="nx"><span class="dk ${d.name}">${d.name}</span><span class="lab ${st}">${ST_TXT[st]}</span><span class="tt">${d.track ? trackLine(d.track) : '<small>vacío</small>'}</span></div>`; }).join('');
+  h += head ? `<div class="nx qrow"><span class="dk Q">⏭</span><span class="lab queue">EN COLA${S.queue.length > 1 ? ' · ' + S.queue.length : ''}</span><span class="tt">${trackLine(head)}</span></div>`
+            : `<div class="nx qrow"><span class="dk Q">⏭</span><span class="lab queue">COLA VACÍA</span><span class="tt"><small>${S.queue.length ? 'las de la cola fallaron' : 'nada esperando'}</small></span></div>`;
+  if (isFree(tgt)) h += head ? `<button class="nxAct ${tgt.name}" data-nx="prep" data-d="${tgt.name}">Preparar en ${tgt.name}</button>`
+                            : `<button class="nxAct ${tgt.name}" data-nx="pick" data-d="${tgt.name}">Elegir canción para ${tgt.name}</button>`;
+  else if (!head) h += `<button data-nx="pickq">＋ Elegir canción para la cola</button>`;
+  if (h !== lastNx){ $('#nextInfo').innerHTML = h; lastNx = h; }
+  // dar peso al fundido cuando hay algo listo para entrar
+  $('#toA').classList.toggle('go', deckState(A) === 'ready' && B.playing());
+  $('#toB').classList.toggle('go', deckState(B) === 'ready' && A.playing());
+  // franja del teléfono (pestaña Biblioteca)
+  const col = d => d.name === 'A' ? 'var(--a)' : 'var(--b)';
+  let nb = `<div class="nbTxt">${[A, B].map(d => `<div><b style="color:${col(d)}">${d.name}</b> ${ST_TXT[deckState(d)]}${d.track ? ' · ' + esc(d.track.title) : ''}</div>`).join('')}</div>`;
+  const pl = [A, B].filter(d => d.playing()), rd = [A, B].filter(d => deckState(d) === 'ready');
+  if (pl.length === 1 && rd.length) nb += `<button class="nxAct ${rd[0].name}" data-nb="fade" data-d="${rd[0].name}">Fundir a ${rd[0].name}</button>`;
+  else if (!pl.length && rd.length) nb += `<button class="nxAct ${rd[0].name}" data-nb="play" data-d="${rd[0].name}">▶ ${rd[0].name}</button>`;
+  if (nb !== lastNb){ $('#nowBar').innerHTML = nb; lastNb = nb; }
+  $('#tabQ').textContent = S.queue.length ? `(${S.queue.length})` : '';
+}
+$('#nextInfo').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = decks[b.dataset.d];
+  if (b.dataset.nx === 'prep') loadNextFromQueue(d, { autoplay: false });
+  if (b.dataset.nx === 'pick') openPicker(d);
+  if (b.dataset.nx === 'pickq') openPicker('Q');
+};
+$('#nowBar').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = decks[b.dataset.d];
+  if (b.dataset.nb === 'fade') fadeToDeck(d);
+  if (b.dataset.nb === 'play'){ setXF(d === A ? 0 : 1); d.play(); }
+};
+
+/* ---------- Selector de canciones (desde A, B o la cola) ---------- */
+const PK = { target: null, folder: 'all', q: '' };
+let pkPushed = false;
+const isPhone = () => matchMedia('(max-width:700px)').matches;
+function placePicker(){
+  // en tablet y computador la hoja empieza bajo los botones de fundido: no los tapa
+  let top = innerHeight * .2;
+  if (!isPhone()){
+    const r = $('#fadeBtns').getBoundingClientRect(), f = $('.fadeRow').getBoundingClientRect();
+    const bottom = Math.max(r.bottom, f.bottom);
+    if (r.top >= 0 && bottom < innerHeight * .6) top = bottom + 10;
+  }
+  $('#picker').style.setProperty('--pkTop', Math.round(top) + 'px');
+}
+function openPicker(target){
+  PK.target = target; PK.q = '';
+  if (PK.folder !== 'all' && PK.folder !== '' && !S.folders.includes(PK.folder)) PK.folder = 'all';
+  const isQ = target === 'Q';
+  $('#picker .pkSheet').dataset.d = isQ ? 'Q' : target.name;
+  $('#pkTitle').innerHTML = isQ ? 'Añadir canción a la <span>cola</span>' : `Cargar canción en <span>${target.name}</span>`;
+  $('#pkSearch').value = ''; $('#pkLink').value = '';
+  placePicker(); $('#picker').hidden = false; renderPicker();
+  if (!pkPushed){ history.pushState({ picker: 1 }, ''); pkPushed = true; }
+  if (!isPhone()) $('#pkSearch').focus();
+}
+function closePicker(fromPop){
+  if ($('#picker').hidden) return;
+  $('#picker').hidden = true;
+  if (pkPushed){ pkPushed = false; if (!fromPop) history.back(); }
+}
+window.addEventListener('popstate', () => { if (!$('#picker').hidden){ pkPushed = false; closePicker(true); } });
+addEventListener('resize', () => { if (!$('#picker').hidden) placePicker(); });
+function renderPicker(){
+  if ($('#picker').hidden) return;
+  const cnt = f => S.lib.filter(t => (t.folder || '') === f).length;
+  $('#pkFolders').innerHTML = S.folders.length ? `<button data-f="all" class="${PK.folder === 'all' ? 'on' : ''}">Todas (${S.lib.length})</button>` +
+    S.folders.map(f => `<button data-f="${esc(f)}" class="${PK.folder === f ? 'on' : ''}">📁 ${esc(f)} (${cnt(f)})</button>`).join('') +
+    (cnt('') ? `<button data-f="" class="${PK.folder === '' ? 'on' : ''}">Sin carpeta (${cnt('')})</button>` : '') : '';
+  let ts = S.lib;
+  if (PK.folder !== 'all') ts = ts.filter(t => (t.folder || '') === PK.folder);
+  if (PK.q){ const q = normTxt(PK.q); ts = ts.filter(t => normTxt(t.title + ' ' + (t.author || '')).includes(q)); }
+  const isQ = PK.target === 'Q', go = isQ ? '＋ Cola' : `Cargar en ${PK.target.name}`;
+  const tags = t => (S.queue.includes(t.id) ? '<span class="tag q">EN COLA</span>' : '') +
+    [A, B].filter(d => d.track && d.track.id === t.id).map(d => `<span class="tag d${d.name}">EN ${d.name}</span>`).join('');
+  $('#pkList').innerHTML = ts.length ? ts.map(t => itemHTML(t, `<button class="pkGo">${go}</button>`, tags(t))).join('')
+    : `<div class="none">${S.lib.length ? 'No hay canciones que coincidan.' : 'Tu biblioteca está vacía.'}<br>Pega un enlace de YouTube arriba para ${isQ ? 'añadirlo a la cola' : 'cargarlo en ' + PK.target.name}.</div>`;
+}
+async function pickTrack(t){
+  const tgt = PK.target; closePicker();
+  if (tgt === 'Q'){ S.queue.push(t.id); persist(); renderQueue(); toast(`En cola: «${t.title}»`); return; }
+  if (await loadIntoDeck(tgt, t, { autoplay: false })) toast(`«${t.title}» lista en ${tgt.name} (en pausa)`);
+}
+function pkUseLink(txt){
+  const id = parseYT(txt || '')[0];
+  if (!id) return toast('No encontré un enlace de YouTube válido');
+  const had = S.lib.find(x => x.type === 'yt' && x.videoId === id);
+  const t = had || addYT([id])[0];               // si es nuevo, usa el guardado normal de la biblioteca
+  if (had) toast('Ya estaba en tu biblioteca: se reutiliza');
+  if (t) pickTrack(t);
+}
+$('#pkList').onclick = e => { const it = e.target.closest('.item'); if (!it) return; const t = byId(it.dataset.id); if (t) pickTrack(t); };
+$('#pkFolders').onclick = e => { const b = e.target.closest('button'); if (!b) return; PK.folder = b.dataset.f; renderPicker(); };
+$('#pkSearch').oninput = e => { PK.q = e.target.value.trim(); renderPicker(); };
+$('#pkClose').onclick = () => closePicker();
+$('#pkBack').onclick = () => closePicker();
+$('#pkLinkForm').onsubmit = e => { e.preventDefault(); pkUseLink($('#pkLink').value); };
+$('#pkPaste').onclick = async () => {
+  try{ const txt = await navigator.clipboard.readText(); $('#pkLink').value = txt; pkUseLink(txt); }
+  catch{ toast('Mantén presionado el campo y elige “Pegar”'); $('#pkLink').focus(); }
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#picker').hidden) closePicker(); });
+
+/* ---------- Pestañas del teléfono y alto del mezclador ---------- */
+const tabScroll = { mix: 0, lib: 0 };
+let curTab = 'mix';
+function setTab(t){
+  tabScroll[curTab] = scrollY; curTab = t;
+  document.body.classList.toggle('tab-mix', t === 'mix');
+  document.body.classList.toggle('tab-lib', t === 'lib');
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  scrollTo(0, tabScroll[t] || 0);
+}
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); };
+// en tablet y computador el mezclador no crece más que los decks: los paneles abiertos se desplazan dentro
+function syncMixerHeight(){
+  const m = $('#mixer');
+  if (isPhone()){ m.style.maxHeight = ''; return; }
+  m.style.maxHeight = Math.max(A.el.offsetHeight, B.el.offsetHeight, 420) + 'px';
+}
+if (window.ResizeObserver){ const ro = new ResizeObserver(syncMixerHeight); ro.observe(A.el); ro.observe(B.el); }
+addEventListener('resize', syncMixerHeight);
 
 /* ---------- Sonidos (generados por la app, suenan sobre la mezcla) ---------- */
 const SFX = (() => {
@@ -913,15 +1287,17 @@ $('#sfxVol').oninput = e => { $('#sfxOut').textContent = e.target.value; SFX.vol
 
 /* ---------- Biblioteca ---------- */
 function addYT(ids, sharedTitle){
-  let n = 0;
+  let n = 0; const out = [];
   for (const videoId of ids){
-    if (S.lib.some(t => t.type === 'yt' && t.videoId === videoId)) continue;
+    const had = S.lib.find(t => t.type === 'yt' && t.videoId === videoId);
+    if (had){ out.push(had); continue; }
     const t = { id: uid(), type: 'yt', videoId, title: (ids.length === 1 && sharedTitle) || 'YouTube · ' + videoId, added: Date.now(), folder: curFolder() };
-    S.lib.unshift(t); n++; fetchTitle(t);
+    S.lib.unshift(t); n++; out.push(t); fetchTitle(t);
   }
   persist(); renderLib();
   toast(n ? `✓ ${n} video(s) guardados en la biblioteca` : 'Ya estaba en la biblioteca');
   if (n){ S.view = 'all'; if (S.folder !== 'all' && !curFolder()) S.folder = 'all'; S.q = ''; $('#search').value = ''; renderLib(); const f = $('#libList .item'); f && f.animate([{background:'#22d3ee55'},{background:'transparent'}],{duration:1500}); }
+  return out;
 }
 $('#addForm').onsubmit = e => {
   e.preventDefault();
@@ -970,22 +1346,18 @@ $('#fileInput').onchange = async e => {
   }
   e.target.value = ''; persist(); renderLib(); toast(`${n} archivo(s) guardados para usar offline`);
 };
-function takeFromQueue(){
-  while (S.queue.length){ const t = byId(S.queue.shift()); persist(); renderQueue(); if (t) return t; }
-  return null;
-}
 function viewTracks(){
   let ts = S.lib;
   if (S.view !== 'all'){ const l = S.lists.find(l => l.id === S.view); ts = l ? l.ids.map(byId).filter(Boolean) : []; }
   else if (S.folder !== 'all') ts = ts.filter(t => (t.folder || '') === S.folder);
-  if (S.q){ const q = S.q.toLowerCase(); ts = ts.filter(t => t.title.toLowerCase().includes(q)); }
+  if (S.q){ const q = normTxt(S.q); ts = ts.filter(t => normTxt(t.title + ' ' + (t.author || '')).includes(q)); }
   return ts;
 }
-function itemHTML(t, acts){
+function itemHTML(t, acts, extra = ''){
   const img = t.type === 'yt' ? `<img loading="lazy" src="${thumb(t.videoId)}" alt="">` : `<div class="ph">♪</div>`;
   const tag = t.type === 'yt' ? '<span class="tag on">En línea</span>' : '<span class="tag off">Offline</span>';
   const fd = t.folder ? `<span class="tag fd">📁 ${esc(t.folder)}</span>` : '';
-  return `<div class="item" data-id="${t.id}">${img}<div style="min-width:0"><div class="t">${esc(t.title)}</div><div class="m">${tag}${fd}${esc(t.author || '')}</div></div><div class="acts">${acts}</div></div>`;
+  return `<div class="item" data-id="${t.id}">${img}<div style="min-width:0"><div class="t">${esc(t.title)}</div><div class="m">${tag}${fd}${extra}${esc(t.author || '')}</div></div><div class="acts">${acts}</div></div>`;
 }
 function renderLists(){
   const sel = $('#listSel');
@@ -1074,7 +1446,7 @@ $('#libList').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const t = byId(b.closest('.item').dataset.id); if (!t) return;
   const a = b.dataset.a;
-  if (a === 'A' || a === 'B') decks[a].load(t, false);
+  if (a === 'A' || a === 'B'){ if (await loadIntoDeck(decks[a], t)) toast(`«${t.title}» lista en ${a} (en pausa)`); }
   if (a === 'q'){ S.queue.push(t.id); persist(); renderQueue(); toast('Añadido a la cola'); }
   if (a === 'f'){
     const opts = ['0. Sin carpeta', ...S.folders.map((f, i) => `${i + 1}. ${f}`)].join('\n');
@@ -1105,6 +1477,7 @@ $('#libList').onclick = async e => {
     }
     persist(); renderLib(); renderQueue();
   }
+  renderPicker();
 };
 $('#listSel').onchange = e => { S.view = e.target.value; renderLib(); };
 $('#search').oninput = e => { S.q = e.target.value.trim(); renderLib(); };
@@ -1117,23 +1490,41 @@ $('#shuffleLib').onclick = () => {
   const ts = viewTracks(); if (!ts.length) return toast('No hay canciones');
   S.queue = shuffle(ts.map(t => t.id)); persist(); renderQueue(); toast(`${ts.length} canciones mezcladas en la cola`);
 };
+// Qué se guarda: localStorage de este navegador (biblioteca, carpetas, listas, cola, ajustes) e IndexedDB (audios offline, voz, video de fondo).
+// El archivo exportado lleva solo lo que sirve en otro equipo: videos de YouTube, carpetas, listas y estilos de carpeta.
 $('#exportLib').onclick = () => {
-  const data = { app: 'mixtube', v: 1, lib: S.lib.filter(t => t.type === 'yt'), lists: S.lists, folders: S.folders };
+  const yt = S.lib.filter(t => t.type === 'yt'), ids = new Set(yt.map(t => t.id));
+  const data = { app: 'mixtube', v: 2, exportado: new Date().toISOString(), lib: yt,
+    lists: S.lists.map(l => ({ ...l, ids: l.ids.filter(id => ids.has(id)) })), folders: S.folders, folderStyle: S.set.folderStyle || {} };
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   a.download = 'mixtube-biblioteca.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  toast('Exportados los videos y listas (los archivos offline quedan en este dispositivo)');
+  const off = S.lib.length - yt.length;
+  toast(`Biblioteca exportada: ${yt.length} videos, ${S.folders.length} carpetas, ${S.lists.length} listas` + (off ? ` (${off} audios offline no se incluyen)` : ''));
 };
+// Acepta los archivos de v23 (v:1) y de v24 (v:2). Agrega sin borrar nada.
 $('#importLib').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try{
-    const d = JSON.parse(await f.text()); if (d.app !== 'mixtube') throw 0;
-    let n = 0;
-    for (const t of d.lib || []) if (t.type === 'yt' && !S.lib.some(x => x.id === t.id || (x.type==='yt' && x.videoId === t.videoId))){ S.lib.push(t); n++; }
-    for (const f of d.folders || []) if (!S.folders.includes(f)) S.folders.push(f);
-    for (const l of d.lists || []) if (!S.lists.some(x => x.id === l.id)) S.lists.push({ ...l, ids: l.ids.filter(byId) });
-    persist(); renderLib(); toast(`Importados ${n} videos`);
-  }catch{ toast('Archivo no válido'); }
+    const d = JSON.parse(await f.text());
+    if (!d || d.app !== 'mixtube' || !Array.isArray(d.lib)) throw 0;
+    let n = 0, dup = 0, nf = 0, nl = 0; const idMap = {};
+    const addFolder = name => { if (typeof name === 'string' && name && !S.folders.includes(name)){ S.folders.push(name); nf++; } };
+    for (const t of d.lib){
+      if (!t || t.type !== 'yt' || !t.videoId) continue;
+      const had = S.lib.find(x => x.id === t.id || (x.type === 'yt' && x.videoId === t.videoId));
+      if (had){ idMap[t.id] = had.id; dup++; continue; }
+      S.lib.push(t); idMap[t.id] = t.id; n++; addFolder(t.folder);
+    }
+    (d.folders || []).forEach(addFolder);
+    if (d.folderStyle && typeof d.folderStyle === 'object'){ S.set.folderStyle = S.set.folderStyle || {}; for (const [k, v] of Object.entries(d.folderStyle)) if (!(k in S.set.folderStyle)) S.set.folderStyle[k] = v; }
+    for (const l of d.lists || []){
+      if (!l || S.lists.some(x => x.id === l.id)) continue;
+      S.lists.push({ ...l, ids: (l.ids || []).map(id => idMap[id] || id).filter(byId) }); nl++;
+    }
+    persist(); renderLib(); renderStatus();
+    toast(`Importados ${n} videos, ${nf} carpetas y ${nl} listas` + (dup ? ` · ${dup} ya estaban` : ''));
+  }catch{ toast('Ese archivo no es una biblioteca de MixTube'); }
 };
 
 /* ---------- Cola ---------- */
@@ -1141,8 +1532,10 @@ function renderQueue(){
   $('#qCount').textContent = S.queue.length ? `(${S.queue.length})` : '';
   const ts = S.queue.map(byId);
   $('#qList').innerHTML = S.queue.length ? ts.map((t, i) => t ? itemHTML(t,
-    `<button data-a="up" data-i="${i}" title="Subir">↑</button><button data-a="dn" data-i="${i}" title="Bajar">↓</button><button data-a="rm" data-i="${i}" title="Quitar">✕</button>`) : '').join('')
+    `<button data-a="up" data-i="${i}" title="Subir">↑</button><button data-a="dn" data-i="${i}" title="Bajar">↓</button><button data-a="rm" data-i="${i}" title="Quitar">✕</button>`,
+    failedIds.has(t.id) ? '<span class="tag" style="color:#fca5a5;border-color:#fca5a5">NO SE PUDO CARGAR</span>' : '') : '').join('')
     : `<div class="none">Vacía. Usa ＋ en la biblioteca o “Mezclar todo”.</div>`;
+  renderStatus(); renderPicker();
 }
 $('#qList').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -1192,7 +1585,7 @@ if ('mediaSession' in navigator){
   const set = (a, f) => { try{ ms.setActionHandler(a, f); }catch{} };
   set('play', () => live().play());
   set('pause', () => { A.pause(); B.pause(); });
-  set('nexttrack', () => { if (S.queue.length) transition(); else toast('La cola está vacía'); });
+  set('nexttrack', () => transition());
   set('seekbackward', () => live().seek(live().time() - 10));
   set('seekforward', () => live().seek(live().time() + 10));
   let lastKey = '';
@@ -1209,7 +1602,7 @@ if ('mediaSession' in navigator){
 }
 // Automix también con la pantalla apagada (archivos offline): revisa en cada avance del audio
 for (const d of [A, B]) d.audio.addEventListener('timeupdate', () => {
-  if (!automix || transitioning || d !== liveDeck()) return;
+  if (!automix || transitioning || Date.now() < automixHold || d !== liveDeck()) return;
   const dur = d.duration();
   if (dur > 0 && dur - d.time() <= S.set.fade / d.rate + 1) transition();
 });
@@ -1219,6 +1612,7 @@ let tvHide;
 function tvShowBar(){ $('#tvBar').classList.remove('hide'); $('#tvTitle').style.opacity = 1; clearTimeout(tvHide);
   tvHide = setTimeout(() => { if (!tvPinned) $('#tvBar').classList.add('hide'); }, 6000); }
 async function tvEnter(){
+  setTab('mix');
   document.body.classList.add('tv'); setXF(xf); tvShowBar();
   try{ await document.documentElement.requestFullscreen(); }catch{}
   try{ await screen.orientation.lock('landscape'); }catch{}
@@ -1243,7 +1637,7 @@ $('#tvPlayB').onclick = () => B.toggle();
 const cueGo = d => { if (d.cues[0] == null) return toast(`Deck ${d.name}: marca primero el Cue 1`); d.seek(d.cues[0]); if (!d.playing()) d.play(); };
 $('#tvCueA').onclick = () => cueGo(A);
 $('#tvCueB').onclick = () => cueGo(B);
-$('#tvNext').onclick = () => { if (!S.queue.length) return toast('La cola está vacía'); transition(); };
+$('#tvNext').onclick = () => transition();
 $('#tvAuto').onclick = () => $('#automix').click();
 document.querySelectorAll('#tvBar .sx').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); SFX.play(b.dataset.s); }));
 $('#tvToB').onclick = () => $('#toB').click();
@@ -1270,6 +1664,8 @@ function bgInfo(){
 function renderBg(){
   const on = S.set.tvShow === 'bg';
   document.body.classList.toggle('bgon', on);
+  $('#bgOpts').hidden = !on;
+  document.querySelectorAll('#bgOpts [data-for]').forEach(el => el.hidden = el.dataset.for !== S.set.bgType);
   bgLayer.dataset.t = S.set.bgType;
   $('#tvShow').value = S.set.tvShow; $('#bgType').value = S.set.bgType; $('#bgAnim').value = S.set.bgAnim;
   $('#tvBg').classList.toggle('on', on);
@@ -1723,10 +2119,10 @@ if (!/^https?:$/.test(location.protocol)) $('#wrongPlace').hidden = false;
   ids.length ? addYT(ids, q.get('title')) : toast('Lo compartido no es un video de YouTube');
 })();
 if ('serviceWorker' in navigator && isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
-renderLib(); renderQueue(); renderAutomix(); setXF(.5);
+setTab('mix'); renderLib(); renderQueue(); renderAutomix(); setXF(.5); renderStatus(); syncMixerHeight();
 window.onYouTubeIframeAPIReady = () => { A.initYT(); B.initYT(); };
 const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
-s.onerror = () => toast('Sin conexión a YouTube: solo funcionan las canciones offline');
+s.onerror = () => { window.ytFailed = true; toast('Sin conexión a YouTube: solo funcionan las canciones offline'); for (const d of [A, B]) if (d.waiter && d.type === 'yt') d.finishLoad(false, 'sin conexión a YouTube'); };
 document.head.appendChild(s);
 </script>
 </body>

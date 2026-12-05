@@ -43,7 +43,13 @@ vinculada al celular con un código, igual que la pre-escucha de la idea 1:
 
 Usa el mismo servicio en tiempo real que la idea 1, así que conviene construir las dos juntas.
 
-## 3. Otras ideas mencionadas
+## 3. Sincronizar la biblioteca entre equipos (pendiente)
+
+Hoy (v24) la biblioteca se guarda solo en el navegador de cada dispositivo. Para pasarla a otro equipo se usa
+Exportar biblioteca / Importar biblioteca. Mejora posterior: sincronización automática con una cuenta
+(por ejemplo, con un servicio en tiempo real), conservando la compatibilidad con los archivos exportados.
+
+## 4. Otras ideas mencionadas
 - Ecualizador de 3 bandas, filtro, eco y reverb para los **archivos offline** (con YouTube no se puede).
 - Buscar videos de YouTube dentro de la app (requiere una clave gratuita de la API de YouTube).
 - Sincronizar la biblioteca entre dispositivos con una cuenta.
